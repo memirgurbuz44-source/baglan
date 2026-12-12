@@ -10,7 +10,9 @@ app.MapGet("/", () => Results.Ok(new
 {
     service = "Emir Remote Signaling",
     status = "online",
-    note = "Starter only; authentication and pairing are not configured."
+    hub = "/signal",
+    capabilities = new[] { "health-check", "signalr-connectivity-ping" },
+    remoteControlEnabled = false
 }));
 
 app.MapHub<SignalingHub>("/signal");
