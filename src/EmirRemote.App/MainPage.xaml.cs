@@ -30,40 +30,94 @@ public partial class MainPage : ContentPage
         }
 
         ConnectButton.IsEnabled = false;
-        ConnectionStatusLabel.Text = "Sunucuya bağlanılıyor...";
+        ConnectionStatusLabel.Text = "SignalR sunucusuna bağlanılıyor...";
 
         try
         {
-            if (_connection is not null)
-            {
-                await _connection.DisposeAsync();
-                _connection = null;
-            }
+            await DisposeConnectionAsync();
 
             _connection = new HubConnectionBuilder()
                 .WithUrl(new Uri(uri, "/signal"))
                 .WithAutomaticReconnect()
                 .Build();
 
+            _connection.Reconnecting += error =>
+            {
+                MainThread.BeginInvokeOnMainThread(() =>
+                {
+                    ConnectionStatusLabel.Text = "Bağlantı yenileniyor...";
+                    DisconnectButton.IsEnabled = true;
+                });
+                return Task.CompletedTask;
+            };
+
+            _connection.Reconnected += connectionId =>
+            {
+                MainThread.BeginInvokeOnMainThread(() =>
+                    ConnectionStatusLabel.Text = "SignalR yeniden bağlandı.");
+                return Task.CompletedTask;
+            };
+
+            _connection.Closed += error =>
+            {
+                MainThread.BeginInvokeOnMainThread(() =>
+                {
+                    ConnectionStatusLabel.Text = "Bağlantı kapandı.";
+                    ConnectButton.IsEnabled = true;
+                    DisconnectButton.IsEnabled = false;
+                });
+                return Task.CompletedTask;
+            };
+
             await _connection.StartAsync();
             var ping = await _connection.InvokeAsync<ServerPing>("Ping");
 
             ConnectionStatusLabel.Text =
-                $"Bağlandı • {ping.Service} • Sunucu saati: {ping.ServerTimeUtc.LocalDateTime:HH:mm:ss}";
+                $"Bağlandı • {ping.Service} • Sunucu saati: {ping.ServerTimeUtc.ToLocalTime():HH:mm:ss}";
+            DisconnectButton.IsEnabled = true;
         }
         catch (Exception ex)
         {
             ConnectionStatusLabel.Text = $"Bağlantı başarısız: {ex.GetBaseException().Message}";
-            if (_connection is not null)
-            {
-                await _connection.DisposeAsync();
-                _connection = null;
-            }
+            await DisposeConnectionAsync();
+            DisconnectButton.IsEnabled = false;
         }
         finally
         {
             ConnectButton.IsEnabled = true;
         }
+    }
+
+    private async void OnDisconnectClicked(object sender, EventArgs e)
+    {
+        DisconnectButton.IsEnabled = false;
+        await DisposeConnectionAsync();
+        ConnectionStatusLabel.Text = "Bağlantı kesildi.";
+        ConnectButton.IsEnabled = true;
+    }
+
+    private async Task DisposeConnectionAsync()
+    {
+        if (_connection is null)
+            return;
+
+        var oldConnection = _connection;
+        _connection = null;
+
+        try
+        {
+            await oldConnection.StopAsync();
+        }
+        finally
+        {
+            await oldConnection.DisposeAsync();
+        }
+    }
+
+    protected override async void OnDisappearing()
+    {
+        await DisposeConnectionAsync();
+        base.OnDisappearing();
     }
 
     private sealed record ServerPing(string Service, DateTimeOffset ServerTimeUtc);
