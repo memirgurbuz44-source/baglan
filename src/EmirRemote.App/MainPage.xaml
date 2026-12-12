@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="EmirRemote.App.MainPage"
+             BackgroundColor="{StaticResource PageBackground}"
+             Title="Emir Remote">
+    <ScrollView>
+        <VerticalStackLayout Padding="24" Spacing="18">
+            <Label Text="EMIR REMOTE" FontSize="13" CharacterSpacing="3"
+                   TextColor="{StaticResource Accent}" FontAttributes="Bold" />
+            <Label Text="Cihazlarına güvenli şekilde bağlan."
+                   FontSize="27" FontAttributes="Bold"
+                   TextColor="{StaticResource PrimaryText}" />
+            <Label Text="Android ve Windows arasında internet üzerinden bağlantı."
+                   FontSize="14" TextColor="{StaticResource SecondaryText}" />
+
+            <Border BackgroundColor="{StaticResource PanelBackground}"
+                    StrokeThickness="0" Padding="18" StrokeShape="RoundRectangle 18">
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="Bu cihaz" TextColor="{StaticResource SecondaryText}" />
+                    <Label x:Name="PlatformLabel" Text="Platform algılanıyor..."
+                           FontSize="19" FontAttributes="Bold"
+                           TextColor="{StaticResource PrimaryText}" />
+                    <Label Text="Başlangıç sürümü • Canlı medya aktarımı sonraki aşamada"
+                           FontSize="12" TextColor="{StaticResource SecondaryText}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Border BackgroundColor="{StaticResource PanelBackground}"
+                    StrokeThickness="0" Padding="18" StrokeShape="RoundRectangle 18">
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="Cihaza bağlan" FontSize="18" FontAttributes="Bold"
+                           TextColor="{StaticResource PrimaryText}" />
+                    <Label Text="Diğer cihazda gösterilen tek kullanımlık eşleştirme kodunu gir."
+                           TextColor="{StaticResource SecondaryText}" FontSize="13" />
+                    <Entry x:Name="PairCodeEntry" Placeholder="6 haneli kod"
+                           Keyboard="Numeric" MaxLength="6"
+                           TextColor="{StaticResource PrimaryText}"
+                           PlaceholderColor="#78869A" />
+                    <Button Text="Eşleştirme isteği gönder"
+                            BackgroundColor="{StaticResource Accent}"
+                            TextColor="#0D1715" CornerRadius="12"
+                            Clicked="OnPairClicked" />
+                    <Label x:Name="StatusLabel" Text="Henüz bağlı cihaz yok."
+                           TextColor="{StaticResource SecondaryText}" FontSize="12" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Label Text="Uzaktan erişim yalnızca hedef cihazın açık onayıyla başlatılır. Oturum boyunca görünür bağlantı göstergesi ve bağlantıyı kesme seçeneği bulunacaktır."
+                   FontSize="11" TextColor="{StaticResource SecondaryText}" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>
