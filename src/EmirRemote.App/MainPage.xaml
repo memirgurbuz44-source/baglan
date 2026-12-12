@@ -21,8 +21,29 @@
                     <Label x:Name="PlatformLabel" Text="Platform algılanıyor..."
                            FontSize="19" FontAttributes="Bold"
                            TextColor="{StaticResource PrimaryText}" />
-                    <Label Text="Başlangıç sürümü • Canlı medya aktarımı sonraki aşamada"
+                    <Label Text="Emir Remote • Sunucu bağlantı testi"
                            FontSize="12" TextColor="{StaticResource SecondaryText}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Border BackgroundColor="{StaticResource PanelBackground}"
+                    StrokeThickness="0" Padding="18" StrokeShape="RoundRectangle 18">
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="Cloud sunucusu" FontSize="18" FontAttributes="Bold"
+                           TextColor="{StaticResource PrimaryText}" />
+                    <Label Text="Yayınladığın sunucunun HTTPS adresini gir. Örnek: https://emir-remote.example.com"
+                           TextColor="{StaticResource SecondaryText}" FontSize="13" />
+                    <Entry x:Name="ServerUrlEntry"
+                           Placeholder="https://sunucu-adresin"
+                           Keyboard="Url" ClearButtonVisibility="WhileEditing"
+                           TextColor="{StaticResource PrimaryText}"
+                           PlaceholderColor="#78869A" />
+                    <Button x:Name="ConnectButton" Text="Sunucuya bağlan"
+                            BackgroundColor="{StaticResource Accent}"
+                            TextColor="#0D1715" CornerRadius="12"
+                            Clicked="OnConnectClicked" />
+                    <Label x:Name="ConnectionStatusLabel" Text="Sunucuya bağlı değil."
+                           TextColor="{StaticResource SecondaryText}" FontSize="12" />
                 </VerticalStackLayout>
             </Border>
 
@@ -31,22 +52,18 @@
                 <VerticalStackLayout Spacing="12">
                     <Label Text="Cihaza bağlan" FontSize="18" FontAttributes="Bold"
                            TextColor="{StaticResource PrimaryText}" />
-                    <Label Text="Diğer cihazda gösterilen tek kullanımlık eşleştirme kodunu gir."
+                    <Label Text="Eşleştirme koduyla cihaz ekleme, güvenli hesap ve onay sistemi tamamlandıktan sonra açılacak."
                            TextColor="{StaticResource SecondaryText}" FontSize="13" />
-                    <Entry x:Name="PairCodeEntry" Placeholder="6 haneli kod"
-                           Keyboard="Numeric" MaxLength="6"
+                    <Entry x:Name="PairCodeEntry" Placeholder="Eşleştirme henüz etkin değil"
+                           IsEnabled="False"
                            TextColor="{StaticResource PrimaryText}"
                            PlaceholderColor="#78869A" />
-                    <Button Text="Eşleştirme isteği gönder"
-                            BackgroundColor="{StaticResource Accent}"
-                            TextColor="#0D1715" CornerRadius="12"
-                            Clicked="OnPairClicked" />
-                    <Label x:Name="StatusLabel" Text="Henüz bağlı cihaz yok."
+                    <Label Text="Henüz eşleştirilmiş cihaz yok."
                            TextColor="{StaticResource SecondaryText}" FontSize="12" />
                 </VerticalStackLayout>
             </Border>
 
-            <Label Text="Uzaktan erişim yalnızca hedef cihazın açık onayıyla başlatılır. Oturum boyunca görünür bağlantı göstergesi ve bağlantıyı kesme seçeneği bulunacaktır."
+            <Label Text="Bu sürüm yalnızca sunucu bağlantısını doğrular. Ekran paylaşımı ve uzaktan giriş, hedef cihazda açık onay ve görünür oturum göstergesi olmadan etkinleştirilmez."
                    FontSize="11" TextColor="{StaticResource SecondaryText}" />
         </VerticalStackLayout>
     </ScrollView>
