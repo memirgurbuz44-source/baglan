@@ -2,7 +2,14 @@ using Microsoft.AspNetCore.SignalR;
 
 public sealed class SignalingHub : Hub
 {
-    // Deliberately no unauthenticated relay methods are exposed.
-    // Next milestone: authenticated device identity, expiring one-time pairing,
-    // authorized sessions, message limits, rate limits, and session lifecycle.
+    // Basic connectivity check only. Device pairing and remote-control
+    // operations stay disabled until authentication and consent are implemented.
+    public Task<ServerPing> Ping()
+    {
+        return Task.FromResult(new ServerPing(
+            Service: "Emir Remote Signaling",
+            ServerTimeUtc: DateTimeOffset.UtcNow));
+    }
 }
+
+public sealed record ServerPing(string Service, DateTimeOffset ServerTimeUtc);
