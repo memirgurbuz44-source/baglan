@@ -1,7 +1,11 @@
+using Microsoft.AspNetCore.SignalR.Client;
+
 namespace EmirRemote.App;
 
 public partial class MainPage : ContentPage
 {
+    private HubConnection? _connection;
+
     public MainPage()
     {
         InitializeComponent();
@@ -14,19 +18,53 @@ public partial class MainPage : ContentPage
 #endif
     }
 
-    private async void OnPairClicked(object sender, EventArgs e)
+    private async void OnConnectClicked(object sender, EventArgs e)
     {
-        var code = PairCodeEntry.Text?.Trim() ?? string.Empty;
+        var baseUrl = ServerUrlEntry.Text?.Trim().TrimEnd('/') ?? string.Empty;
 
-        if (code.Length != 6 || !code.All(char.IsDigit))
+        if (!Uri.TryCreate(baseUrl, UriKind.Absolute, out var uri) ||
+            (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp))
         {
-            StatusLabel.Text = "Lütfen 6 haneli kod gir.";
+            ConnectionStatusLabel.Text = "Geçerli bir http:// veya https:// sunucu adresi gir.";
             return;
         }
 
-        StatusLabel.Text = "Arayüz hazır. Güvenli sunucu eşleştirmesi henüz bağlanmadı.";
-        await DisplayAlert("Başlangıç sürümü",
-            "Bu sürüm gerçek bağlantı kurmaz. Sonraki aşamada süreli ve tek kullanımlık kodlarla sunucu eşleştirmesi eklenecek.",
-            "Tamam");
+        ConnectButton.IsEnabled = false;
+        ConnectionStatusLabel.Text = "Sunucuya bağlanılıyor...";
+
+        try
+        {
+            if (_connection is not null)
+            {
+                await _connection.DisposeAsync();
+                _connection = null;
+            }
+
+            _connection = new HubConnectionBuilder()
+                .WithUrl(new Uri(uri, "/signal"))
+                .WithAutomaticReconnect()
+                .Build();
+
+            await _connection.StartAsync();
+            var ping = await _connection.InvokeAsync<ServerPing>("Ping");
+
+            ConnectionStatusLabel.Text =
+                $"Bağlandı • {ping.Service} • Sunucu saati: {ping.ServerTimeUtc.LocalDateTime:HH:mm:ss}";
+        }
+        catch (Exception ex)
+        {
+            ConnectionStatusLabel.Text = $"Bağlantı başarısız: {ex.GetBaseException().Message}";
+            if (_connection is not null)
+            {
+                await _connection.DisposeAsync();
+                _connection = null;
+            }
+        }
+        finally
+        {
+            ConnectButton.IsEnabled = true;
+        }
     }
+
+    private sealed record ServerPing(string Service, DateTimeOffset ServerTimeUtc);
 }
