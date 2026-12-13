@@ -54,7 +54,7 @@ public partial class MainPage : ContentPage
                 });
             });
 
-            _connection.On<bool>("PairingApproved", isController => MainThread.BeginInvokeOnMainThread(() =>
+            _connection.On<string, int, int>("ScreenFrame", (jpegBase64, width, height) =>\n            {\n                try\n                {\n                    var bytes = Convert.FromBase64String(jpegBase64);\n                    MainThread.BeginInvokeOnMainThread(() =>\n                    {\n                        RemoteScreenImage.Source = ImageSource.FromStream(() => new MemoryStream(bytes));\n                        ScreenFrameInfoLabel.Text = $"Canlı görüntü • {width} × {height}";\n                    });\n                }\n                catch (FormatException)\n                {\n                    MainThread.BeginInvokeOnMainThread(() => ScreenFrameInfoLabel.Text = "Geçersiz ekran karesi alındı.");\n                }\n            });\n\n            _connection.On<bool>("PairingApproved", isController => MainThread.BeginInvokeOnMainThread(() =>
             {
                 _isPaired = true;
                 _isController = isController;
