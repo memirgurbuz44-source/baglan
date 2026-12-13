@@ -417,6 +417,16 @@ public partial class MainPage : ContentPage
         finally { await oldConnection.DisposeAsync(); }
     }
 
+    protected override void OnAppearing()
+    {
+        base.OnAppearing();
+#if ANDROID
+        EnableAndroidControlButton.Text = Platforms.Android.RemoteAccessibilityService.IsEnabled
+            ? "Android dokunma izni etkin"
+            : "Android dokunma iznini Ayarlar'dan aç";
+#endif
+    }
+
     protected override async void OnDisappearing()
     {
 #if ANDROID
