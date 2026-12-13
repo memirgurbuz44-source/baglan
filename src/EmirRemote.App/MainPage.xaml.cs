@@ -11,7 +11,7 @@ public partial class MainPage : ContentPage
 
     public MainPage()
     {
-        InitializeComponent();
+        InitializeComponent();\n#if ANDROID\n        Platforms.Android.MainActivity.FrameAvailable += OnAndroidFrameAvailable;\n#endif
 #if ANDROID
         PlatformLabel.Text = "Android cihaz / tablet";
 #elif WINDOWS
@@ -84,7 +84,7 @@ public partial class MainPage : ContentPage
 
             _connection.On<bool>("ControlPermissionChanged", enabled => MainThread.BeginInvokeOnMainThread(() =>
             {
-                _controlEnabled = enabled;
+                _controlEnabled = enabled;\n#if ANDROID\n                if (!enabled) Platforms.Android.MainActivity.StopScreenCapture();\n#endif
                 ControlStatusLabel.Text = enabled
                     ? "Uzaktan kontrol izni açık. Canlı kontrol aktarımı bu sürümde henüz yok."
                     : "Uzaktan kontrol izni kapalı.";
@@ -196,7 +196,7 @@ public partial class MainPage : ContentPage
         catch (Exception ex) { ControlStatusLabel.Text = ex.GetBaseException().Message; }
     }
 
-    private async void OnScreenShareConsentClicked(object sender, EventArgs e)\n    {\n#if ANDROID\n        if (!_isPaired || _isController) return;\n        var accepted = await Platforms.Android.MainActivity.RequestScreenCaptureAsync();\n        ScreenShareStatusLabel.Text = accepted\n            ? "Android ekran paylaşım izni verildi. Görüntü aktarımı henüz bağlanmadı."\n            : "Ekran paylaşım izni verilmedi; paylaşım başlamadı.";\n#else\n        await DisplayAlert("Bilgi", "Windows ekran seçme izni entegrasyonu henüz eklenmedi.", "Tamam");\n#endif\n    }\n\n    private async void OnDisableControlClicked(object sender, EventArgs e)
+    private async void OnStopScreenShareClicked(object sender, EventArgs e)\n    {\n#if ANDROID\n        Platforms.Android.MainActivity.StopScreenCapture();\n#endif\n        ScreenShareStatusLabel.Text = "Ekran paylaşımı durduruldu.";\n        ScreenFrameInfoLabel.Text = "Canlı görüntü durduruldu.";\n        RemoteScreenImage.Source = null;\n    }\n\n#if ANDROID\n    private async void OnAndroidFrameAvailable(string jpegBase64, int width, int height)\n    {\n        var connection = _connection;\n        if (connection?.State != HubConnectionState.Connected || !_controlEnabled || _isController) return;\n        try { await connection.InvokeAsync("RelayScreenFrame", jpegBase64, width, height); }\n        catch (Exception ex) { MainThread.BeginInvokeOnMainThread(() => ScreenShareStatusLabel.Text = "Görüntü gönderilemedi: " + ex.GetBaseException().Message); }\n    }\n#endif\n\n    private async void OnScreenShareConsentClicked(object sender, EventArgs e)\n    {\n#if ANDROID\n        if (!_isPaired || _isController) return;\n        if (!_controlEnabled)\n        {\n            ScreenShareStatusLabel.Text = "Önce kontrol iznini ver.";\n            return;\n        }\n        var accepted = await Platforms.Android.MainActivity.RequestScreenCaptureAsync();\n        ScreenShareStatusLabel.Text = accepted\n            ? "Android ekran paylaşım izni verildi. Görüntü aktarımı henüz bağlanmadı."\n            : "Ekran paylaşım izni verilmedi; paylaşım başlamadı.";\n#else\n        await DisplayAlert("Bilgi", "Windows ekran seçme izni entegrasyonu henüz eklenmedi.", "Tamam");\n#endif\n    }\n\n    private async void OnDisableControlClicked(object sender, EventArgs e)
     {
         if (_connection?.State != HubConnectionState.Connected) return;
         try { await _connection.InvokeAsync("DisableControl"); }
