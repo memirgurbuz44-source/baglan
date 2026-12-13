@@ -88,23 +88,13 @@ jobs:
           key: linux-dotnet-10.0.405-maui-android-v1-${{ hashFiles('global.json', 'src/EmirRemote.App/EmirRemote.App.csproj') }}
           restore-keys: |
             linux-dotnet-10.0.405-maui-android-v1-
-      - name: Install MAUI Android workload
+      - name: Install MAUI Android workload from official NuGet source
         env:
-          NUGET_ENHANCED_MAX_NETWORK_TRY_COUNT: 6
-          NUGET_ENHANCED_NETWORK_RETRY_DELAY_MILLISECONDS: 2000
+          NUGET_ENHANCED_MAX_NETWORK_TRY_COUNT: 10
+          NUGET_ENHANCED_NETWORK_RETRY_DELAY_MILLISECONDS: 3000
         run: |
-          for attempt in 1 2 3; do
-            echo "Android workload installation attempt $attempt/3"
-            if dotnet workload install maui-android --skip-manifest-update; then
-              exit 0
-            fi
-            if [ "$attempt" -lt 3 ]; then
-              echo "Workload feed failed; waiting 30 seconds before retry."
-              sleep 30
-            fi
-          done
-          echo "Android workload installation failed after 3 attempts."
-          exit 1
+          dotnet nuget list source
+          dotnet workload install maui-android --skip-manifest-update --source https://api.nuget.org/v3/index.json --verbosity normal
       - name: Build Android APK
         run: dotnet publish src/EmirRemote.App/EmirRemote.App.csproj -f net10.0-android -c Release -p:AndroidPackageFormat=apk
       - name: Upload APK artifact
