@@ -94,7 +94,7 @@ jobs:
           NUGET_ENHANCED_NETWORK_RETRY_DELAY_MILLISECONDS: 3000
         run: |
           dotnet nuget list source
-          dotnet workload install maui-android --skip-manifest-update --source https://api.nuget.org/v3/index.json --verbosity normal
+          dotnet workload install maui-android --skip-manifest-update --source https://pkgs.dev.azure.com/dnceng/public/_packaging/dotnet-public/nuget/v3/index.json --source https://api.nuget.org/v3/index.json --verbosity detailed
       - name: Build Android APK
         run: dotnet publish src/EmirRemote.App/EmirRemote.App.csproj -f net10.0-android -c Release -p:AndroidPackageFormat=apk
       - name: Upload APK artifact
