@@ -119,7 +119,7 @@ public class MainActivity : MauiAppCompatActivity
         var handler = new Handler(_thread.Looper);
         _reader.SetOnImageAvailableListener(new FrameListener(), handler);
         _projection.RegisterCallback(new ProjectionCallback(), handler);
-        _display = _projection.CreateVirtualDisplay("EmirRemote", width, height, metrics.DensityDpi,
+        _display = _projection.CreateVirtualDisplay("EmirRemote", width, height, (int)metrics.DensityDpi,
             global::Android.Views.DisplayFlags.None, _reader.Surface, null, handler)
             ?? throw new InvalidOperationException("Virtual display creation failed.");
     }
