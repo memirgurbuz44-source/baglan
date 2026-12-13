@@ -9,6 +9,7 @@ on:
       - "src/EmirRemote.App/**"
       - "src/EmirRemote.Server/**"
       - ".github/workflows/android-apk.yml"
+      - "global.json"
 
 permissions:
   contents: read
@@ -30,21 +31,16 @@ jobs:
 
   build-windows:
     runs-on: windows-latest
-    env:
-      DOTNET_ROOT: 'C:\dotnet10'
-      DOTNET_MULTILEVEL_LOOKUP: '0'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.405
-          dotnet-install-dir: 'C:\dotnet10'
           cache: true
           cache-dependency-path: src/EmirRemote.App/EmirRemote.App.csproj
-      - name: Verify isolated .NET SDK
+      - name: Verify .NET SDK
         shell: pwsh
         run: |
-          where.exe dotnet
           dotnet --info
           if ((dotnet --version).Trim() -ne "10.0.405") { throw "Beklenen .NET 10.0.405 aktif degil." }
       - name: Install MAUI Windows workload
@@ -67,21 +63,16 @@ jobs:
 
   build-android:
     runs-on: windows-latest
-    env:
-      DOTNET_ROOT: 'C:\dotnet10'
-      DOTNET_MULTILEVEL_LOOKUP: '0'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.405
-          dotnet-install-dir: 'C:\dotnet10'
           cache: true
           cache-dependency-path: src/EmirRemote.App/EmirRemote.App.csproj
-      - name: Verify isolated .NET SDK
+      - name: Verify .NET SDK
         shell: pwsh
         run: |
-          where.exe dotnet
           dotnet --info
           if ((dotnet --version).Trim() -ne "10.0.405") { throw "Beklenen .NET 10.0.405 aktif degil." }
       - name: Install MAUI Android workload
