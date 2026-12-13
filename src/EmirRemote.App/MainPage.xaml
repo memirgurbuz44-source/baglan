@@ -8,81 +8,90 @@
         <VerticalStackLayout Padding="24" Spacing="18">
             <Label Text="EMIR REMOTE" FontSize="13" CharacterSpacing="3"
                    TextColor="{StaticResource Accent}" FontAttributes="Bold" />
-            <Label Text="Cihazlarına güvenli şekilde bağlan."
-                   FontSize="27" FontAttributes="Bold"
-                   TextColor="{StaticResource PrimaryText}" />
-            <Label Text="Android ve Windows arasında izinli bağlantı altyapısı."
+            <Label Text="Diğer cihazını uzaktan yönet."
+                   FontSize="27" FontAttributes="Bold" TextColor="{StaticResource PrimaryText}" />
+            <Label Text="Kodu giren cihaz kontrol panelini açar. Kodu gösteren cihaz kontrol edilecek cihazdır."
                    FontSize="14" TextColor="{StaticResource SecondaryText}" />
 
-            <Border BackgroundColor="{StaticResource PanelBackground}"
-                    StrokeThickness="0" Padding="18" StrokeShape="RoundRectangle 18">
+            <Border BackgroundColor="{StaticResource PanelBackground}" StrokeThickness="0"
+                    Padding="18" StrokeShape="RoundRectangle 18">
                 <VerticalStackLayout Spacing="12">
                     <Label Text="Bu cihaz" TextColor="{StaticResource SecondaryText}" />
-                    <Label x:Name="PlatformLabel" Text="Platform algılanıyor..."
-                           FontSize="19" FontAttributes="Bold"
-                           TextColor="{StaticResource PrimaryText}" />
-                    <Label Text="Emir Remote • SignalR bağlantısı"
-                           FontSize="12" TextColor="{StaticResource SecondaryText}" />
+                    <Label x:Name="PlatformLabel" Text="Platform algılanıyor..." FontSize="19"
+                           FontAttributes="Bold" TextColor="{StaticResource PrimaryText}" />
+                    <Label Text="Emir Remote • SignalR bağlantısı" FontSize="12"
+                           TextColor="{StaticResource SecondaryText}" />
                 </VerticalStackLayout>
             </Border>
 
-            <Border BackgroundColor="{StaticResource PanelBackground}"
-                    StrokeThickness="0" Padding="18" StrokeShape="RoundRectangle 18">
+            <Border BackgroundColor="{StaticResource PanelBackground}" StrokeThickness="0"
+                    Padding="18" StrokeShape="RoundRectangle 18">
                 <VerticalStackLayout Spacing="12">
-                    <Label Text="Cloud sunucusu" FontSize="18" FontAttributes="Bold"
+                    <Label Text="Sunucu bağlantısı" FontSize="18" FontAttributes="Bold"
                            TextColor="{StaticResource PrimaryText}" />
-                    <Entry x:Name="ServerUrlEntry"
-                           Text="https://emir-remote-server.onrender.com"
-                           Placeholder="https://sunucu-adresin"
-                           Keyboard="Url" ClearButtonVisibility="WhileEditing"
-                           TextColor="{StaticResource PrimaryText}"
+                    <Entry x:Name="ServerUrlEntry" Text="https://emir-remote-server.onrender.com"
+                           Placeholder="https://sunucu-adresin" Keyboard="Url"
+                           ClearButtonVisibility="WhileEditing" TextColor="{StaticResource PrimaryText}"
                            PlaceholderColor="#78869A" />
                     <Button x:Name="ConnectButton" Text="Sunucuya bağlan"
-                            BackgroundColor="{StaticResource Accent}"
-                            TextColor="#0D1715" CornerRadius="12"
-                            Clicked="OnConnectClicked" />
+                            BackgroundColor="{StaticResource Accent}" TextColor="#0D1715"
+                            CornerRadius="12" Clicked="OnConnectClicked" />
                     <Button x:Name="DisconnectButton" Text="Bağlantıyı kes"
-                            BackgroundColor="#293447" TextColor="White"
-                            CornerRadius="12" IsEnabled="False"
-                            Clicked="OnDisconnectClicked" />
+                            BackgroundColor="#293447" TextColor="White" CornerRadius="12"
+                            IsEnabled="False" Clicked="OnDisconnectClicked" />
                     <Label x:Name="ConnectionStatusLabel" Text="Henüz bağlı değil."
                            TextColor="{StaticResource SecondaryText}" FontSize="12" />
                 </VerticalStackLayout>
             </Border>
 
-            <Border BackgroundColor="{StaticResource PanelBackground}"
-                    StrokeThickness="0" Padding="18" StrokeShape="RoundRectangle 18">
+            <Border BackgroundColor="{StaticResource PanelBackground}" StrokeThickness="0"
+                    Padding="18" StrokeShape="RoundRectangle 18">
                 <VerticalStackLayout Spacing="12">
-                    <Label Text="Cihaz eşleştirme" FontSize="18" FontAttributes="Bold"
+                    <Label Text="Kontrol edilecek cihaz" FontSize="18" FontAttributes="Bold"
                            TextColor="{StaticResource PrimaryText}" />
-                    <Label Text="Bu cihazı kontrol ettirmek için geçici kod oluştur. Diğer cihaz kodu girdikten sonra bağlantıyı burada açıkça onaylaman gerekir."
+                    <Label Text="Bu cihazı başka bir cihazdan kontrol ettirmek istiyorsan kod oluştur. Kod giren cihaz, senin cihazını kontrol edecek."
                            TextColor="{StaticResource SecondaryText}" FontSize="13" />
                     <Button x:Name="CreateCodeButton" Text="Bu cihaz için kod oluştur"
                             IsEnabled="False" Clicked="OnCreateCodeClicked"
-                            BackgroundColor="{StaticResource Accent}"
-                            TextColor="#0D1715" CornerRadius="12" />
-                    <Label x:Name="PairCodeLabel" Text="Henüz kod oluşturulmadı."
-                           FontSize="22" FontAttributes="Bold"
-                           TextColor="{StaticResource PrimaryText}"
+                            BackgroundColor="{StaticResource Accent}" TextColor="#0D1715"
+                            CornerRadius="12" />
+                    <Label x:Name="PairCodeLabel" Text="Henüz kod oluşturulmadı." FontSize="22"
+                           FontAttributes="Bold" TextColor="{StaticResource PrimaryText}"
                            HorizontalTextAlignment="Center" />
-                    <Label Text="Diğer cihazda görünen kodu buraya gir:"
+                </VerticalStackLayout>
+            </Border>
+
+            <Border BackgroundColor="{StaticResource PanelBackground}" StrokeThickness="0"
+                    Padding="18" StrokeShape="RoundRectangle 18">
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="Kontrol edeceğin cihaz" FontSize="18" FontAttributes="Bold"
+                           TextColor="{StaticResource PrimaryText}" />
+                    <Label Text="Diğer cihazın gösterdiği 6 haneli kodu gir. Bağlantı ve kontrol için hedef cihazın ayrıca onay vermesi gerekir."
                            TextColor="{StaticResource SecondaryText}" FontSize="13" />
-                    <Entry x:Name="PairCodeEntry" Placeholder="6 haneli kod"
-                           Keyboard="Numeric" MaxLength="6"
-                           TextColor="{StaticResource PrimaryText}"
+                    <Entry x:Name="PairCodeEntry" Placeholder="6 haneli kod" Keyboard="Numeric"
+                           MaxLength="6" TextColor="{StaticResource PrimaryText}"
                            PlaceholderColor="#78869A" />
-                    <Button x:Name="RequestPairButton" Text="Koda sahip cihaza bağlanma isteği gönder"
+                    <Button x:Name="RequestPairButton" Text="Kodu gir ve bağlantı iste"
                             IsEnabled="False" Clicked="OnRequestPairClicked"
                             BackgroundColor="#293447" TextColor="White" CornerRadius="12" />
                     <Label x:Name="PairingStatusLabel" Text="Eşleştirilmiş cihaz yok."
                            TextColor="{StaticResource SecondaryText}" FontSize="12" />
+                    <Button x:Name="RequestControlButton" Text="Uzaktan kontrol izni iste"
+                            IsEnabled="False" Clicked="OnRequestControlClicked"
+                            BackgroundColor="{StaticResource Accent}" TextColor="#0D1715"
+                            CornerRadius="12" />
+                    <Label x:Name="ControlStatusLabel" Text="Kontrol izni henüz verilmedi."
+                           TextColor="{StaticResource SecondaryText}" FontSize="12" />
+                    <Button x:Name="DisableControlButton" Text="Kontrol iznini kapat"
+                            IsEnabled="False" Clicked="OnDisableControlClicked"
+                            BackgroundColor="#7A3038" TextColor="White" CornerRadius="12" />
                     <Button x:Name="EndPairingButton" Text="Eşleştirmeyi bitir"
                             IsEnabled="False" Clicked="OnEndPairingClicked"
                             BackgroundColor="#7A3038" TextColor="White" CornerRadius="12" />
                 </VerticalStackLayout>
             </Border>
 
-            <Label Text="Kod 3 dakika geçerlidir ve tek kullanımlıktır. Eşleştirme hedef cihazın açık onayını gerektirir. Bu sürüm henüz ekran paylaşmaz veya uzaktan giriş göndermez."
+            <Label Text="Not: Bu sürüm eşleştirme ve ayrı kontrol izni katmanını kurar. Canlı ekran aktarımı ve fare/dokunma/klavye kontrolü henüz eklenmedi."
                    FontSize="11" TextColor="{StaticResource SecondaryText}" />
         </VerticalStackLayout>
     </ScrollView>
