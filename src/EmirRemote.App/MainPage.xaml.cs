@@ -69,6 +69,13 @@ public partial class MainPage : ContentPage
                 });
             });
 
+            _connection.On<string, string>("RemoteKey", (key, action) =>
+            {
+#if WINDOWS
+                MainThread.BeginInvokeOnMainThread(() => Platforms.Windows.WindowsRemoteInput.SendKey(key, action));
+#endif
+            });
+
             _connection.On<string, int, int>("ScreenFrame", (jpegBase64, width, height) =>
             {
                 try
@@ -193,6 +200,7 @@ public partial class MainPage : ContentPage
         RequestControlButton.IsEnabled = _isPaired && _isController && !_controlEnabled;
         DisableControlButton.IsEnabled = _isPaired && _controlEnabled;
         EndPairingButton.IsEnabled = _isPaired;
+        RemoteKeyboardEntry.IsEnabled = _isPaired && _isController && _controlEnabled;
 #if ANDROID
         ScreenShareConsentButton.IsEnabled = _isPaired && !_isController;
         EnableAndroidControlButton.IsVisible = true;
@@ -246,6 +254,37 @@ public partial class MainPage : ContentPage
             ControlStatusLabel.Text = status;
         }
         catch (Exception ex) { ControlStatusLabel.Text = ex.GetBaseException().Message; }
+    }
+
+    private async void OnRemoteKeyboardCompleted(object sender, EventArgs e)
+    {
+        if (!_isController || !_controlEnabled || _connection?.State != HubConnectionState.Connected)
+            return;
+        var text = RemoteKeyboardEntry.Text ?? string.Empty;
+        foreach (var ch in text)
+        {
+            var key = char.ToUpperInvariant(ch).ToString();
+            if (!(key.Length == 1 && (key[0] is >= 'A' and <= 'Z' or >= '0' and <= '9')) && ch != ' ')
+                continue;
+            key = ch == ' ' ? "SPACE" : key;
+            try
+            {
+                await _connection.InvokeAsync("RelayKey", key, "down");
+                await _connection.InvokeAsync("RelayKey", key, "up");
+            }
+            catch (Exception ex)
+            {
+                ControlStatusLabel.Text = "Klavye girdisi gönderilemedi: " + ex.GetBaseException().Message;
+                break;
+            }
+        }
+        try
+        {
+            await _connection.InvokeAsync("RelayKey", "ENTER", "down");
+            await _connection.InvokeAsync("RelayKey", "ENTER", "up");
+        }
+        catch { }
+        RemoteKeyboardEntry.Text = string.Empty;
     }
 
     private async void OnRemotePointerStart(object sender, TouchEventArgs e) => await SendRemotePointerAsync(e, "down");
