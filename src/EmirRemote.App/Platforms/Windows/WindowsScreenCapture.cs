@@ -58,7 +58,7 @@ internal static class WindowsScreenCapture
             {
                 System.Diagnostics.Debug.WriteLine("Emir Remote screen capture: " + ex);
             }
-            try { await Task.Delay(200, token); }
+            try { await Task.Delay(16, token); }
             catch (OperationCanceledException) { break; }
         }
     }
