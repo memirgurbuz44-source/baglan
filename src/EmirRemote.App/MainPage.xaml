@@ -82,7 +82,7 @@
                             CornerRadius="12" />
                     <Label x:Name="ControlStatusLabel" Text="Kontrol izni henüz verilmedi."
                            TextColor="{StaticResource SecondaryText}" FontSize="12" />
-                    <Button x:Name="ScreenShareConsentButton" Text="Android ekran paylaşım izni ver"
+                    <Button x:Name="ScreenShareConsentButton" Text="Ekran paylaşımını başlat"
                             IsEnabled="False" Clicked="OnScreenShareConsentClicked"
                             BackgroundColor="#293447" TextColor="White" CornerRadius="12" />
                     <Grid HeightRequest="300" BackgroundColor="#080B10">
@@ -111,7 +111,7 @@
                 </VerticalStackLayout>
             </Border>
 
-            <Label Text="Android sistem ekran paylaşım izni isteği eklendi. İzin verilmesi tek başına canlı görüntü aktarımı başlatmaz; görüntü ve gerçek cihaz kontrolü sonraki aşamadır."
+            <Label Text="Android ve Windows ekran paylaşımı, kullanıcı onayı ve görünür durdurma kontrolüyle prototip olarak eklendi. Android dokunma izni Ayarlar'dan ayrıca açılır."
                    FontSize="11" TextColor="{StaticResource SecondaryText}" />
         </VerticalStackLayout>
     </ScrollView>
