@@ -57,6 +57,18 @@ public partial class MainPage : ContentPage
                 });
             });
 
+            _connection.On<double, double, string, string>("RemotePointer", (x, y, action, button) =>
+            {
+                MainThread.BeginInvokeOnMainThread(() =>
+                {
+#if ANDROID
+                    Platforms.Android.RemoteAccessibilityService.DispatchRemotePointer((float)x, (float)y, action);
+#elif WINDOWS
+                    Platforms.Windows.WindowsRemoteInput.SendPointer(x, y, action, button);
+#endif
+                });
+            });
+
             _connection.On<string, int, int>("ScreenFrame", (jpegBase64, width, height) =>
             {
                 try
@@ -180,8 +192,14 @@ public partial class MainPage : ContentPage
         EndPairingButton.IsEnabled = _isPaired;
 #if ANDROID
         ScreenShareConsentButton.IsEnabled = _isPaired && !_isController;
+        EnableAndroidControlButton.IsVisible = true;
+        EnableAndroidControlButton.IsEnabled = _isPaired && !_isController && _controlEnabled;
+#elif WINDOWS
+        ScreenShareConsentButton.IsEnabled = _isPaired && !_isController;
+        EnableAndroidControlButton.IsVisible = false;
 #else
         ScreenShareConsentButton.IsEnabled = false;
+        EnableAndroidControlButton.IsVisible = false;
 #endif
     }
 
@@ -225,6 +243,33 @@ public partial class MainPage : ContentPage
             ControlStatusLabel.Text = status;
         }
         catch (Exception ex) { ControlStatusLabel.Text = ex.GetBaseException().Message; }
+    }
+
+    private async void OnRemotePointerStart(object sender, TouchEventArgs e) => await SendRemotePointerAsync(e, "down");
+    private async void OnRemotePointerMove(object sender, TouchEventArgs e) => await SendRemotePointerAsync(e, "move");
+    private async void OnRemotePointerEnd(object sender, TouchEventArgs e) => await SendRemotePointerAsync(e, "up");
+
+    private async Task SendRemotePointerAsync(TouchEventArgs e, string action)
+    {
+        if (!_isController || !_controlEnabled || _connection?.State != HubConnectionState.Connected)
+            return;
+        if (e.Touches is null || e.Touches.Count == 0 || RemoteInputSurface.Width <= 0 || RemoteInputSurface.Height <= 0)
+            return;
+        var point = e.Touches[0];
+        var x = Math.Clamp(point.X / RemoteInputSurface.Width, 0, 1);
+        var y = Math.Clamp(point.Y / RemoteInputSurface.Height, 0, 1);
+        try { await _connection.InvokeAsync("RelayPointer", (double)x, (double)y, action, "left"); }
+        catch (Exception ex) { MainThread.BeginInvokeOnMainThread(() => ControlStatusLabel.Text = "Dokunma iletilemedi: " + ex.GetBaseException().Message); }
+    }
+
+    private async void OnEnableAndroidControlClicked(object sender, EventArgs e)
+    {
+#if ANDROID
+        var accepted = await DisplayAlert("Android izin gerekli",
+            "Dokunma kontrolü için Android Erişilebilirlik ayarlarında Emir Remote hizmetini kendin etkinleştirmelisin. İzin istediğin zaman kapatılabilir.",
+            "Ayarları aç", "İptal");
+        if (accepted) Platforms.Android.MainActivity.OpenAccessibilitySettingsRequested();
+#endif
     }
 
     private async void OnStopScreenShareClicked(object sender, EventArgs e)
