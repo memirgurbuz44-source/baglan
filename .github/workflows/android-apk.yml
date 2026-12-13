@@ -26,6 +26,20 @@ jobs:
       - name: Build signaling server
         run: dotnet build src/EmirRemote.Server/EmirRemote.Server.csproj --configuration Release
 
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Install MAUI Windows workload
+        run: dotnet workload install maui-windows
+      - name: Build Windows app
+        run: dotnet publish src/EmirRemote.App/EmirRemote.App.csproj -f net10.0-windows10.0.19041.0 -c Release
+
   build-android:
     runs-on: windows-latest
     steps:
