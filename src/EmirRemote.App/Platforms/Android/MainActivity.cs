@@ -25,6 +25,22 @@ public class MainActivity : MauiAppCompatActivity
     private static long _lastFrame;
     public static event Action<string, int, int>? FrameAvailable;
 
+    public static bool OpenAccessibilitySettingsRequested()
+    {
+        var activity = Platform.CurrentActivity;
+        if (activity is null) return false;
+        try
+        {
+            activity.StartActivity(new Intent(Android.Provider.Settings.ActionAccessibilitySettings));
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Log.Warn("EmirRemote", "Could not open accessibility settings: " + ex.Message);
+            return false;
+        }
+    }
+
     public static Task<bool> RequestScreenCaptureAsync()
     {
         var activity = Platform.CurrentActivity as MainActivity;
