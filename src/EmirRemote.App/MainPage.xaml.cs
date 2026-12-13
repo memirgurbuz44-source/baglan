@@ -9,6 +9,8 @@ public partial class MainPage : ContentPage
     private bool _isPaired;
     private bool _isController;
     private bool _controlEnabled;
+    private int _remoteScreenWidth;
+    private int _remoteScreenHeight;
 
     public MainPage()
     {
@@ -84,6 +86,8 @@ public partial class MainPage : ContentPage
                     var bytes = Convert.FromBase64String(jpegBase64);
                     MainThread.BeginInvokeOnMainThread(() =>
                     {
+                        _remoteScreenWidth = width;
+                        _remoteScreenHeight = height;
                         RemoteScreenImage.Source = ImageSource.FromStream(() => new MemoryStream(bytes));
                         ScreenFrameInfoLabel.Text = $"Canlı görüntü • {width} × {height}";
                     });
@@ -315,8 +319,28 @@ public partial class MainPage : ContentPage
         if (e.Touches is null || e.Touches.Count == 0 || RemoteInputSurface.Width <= 0 || RemoteInputSurface.Height <= 0)
             return;
         var point = e.Touches[0];
-        var x = Math.Clamp(point.X / RemoteInputSurface.Width, 0, 1);
-        var y = Math.Clamp(point.Y / RemoteInputSurface.Height, 0, 1);
+        var viewWidth = RemoteInputSurface.Width;
+        var viewHeight = RemoteInputSurface.Height;
+        var x = point.X / viewWidth;
+        var y = point.Y / viewHeight;
+        if (_remoteScreenWidth > 0 && _remoteScreenHeight > 0)
+        {
+            var imageAspect = _remoteScreenWidth / (double)_remoteScreenHeight;
+            var viewAspect = viewWidth / viewHeight;
+            if (viewAspect > imageAspect)
+            {
+                var displayedWidth = viewHeight * imageAspect;
+                var left = (viewWidth - displayedWidth) / 2;
+                x = (point.X - left) / displayedWidth;
+            }
+            else
+            {
+                var displayedHeight = viewWidth / imageAspect;
+                var top = (viewHeight - displayedHeight) / 2;
+                y = (point.Y - top) / displayedHeight;
+            }
+        }
+        if (x < 0 || x > 1 || y < 0 || y > 1) return;
         try { await _connection.InvokeAsync("RelayPointer", (double)x, (double)y, action, "left"); }
         catch (Exception ex) { MainThread.BeginInvokeOnMainThread(() => ControlStatusLabel.Text = "Dokunma iletilemedi: " + ex.GetBaseException().Message); }
     }
