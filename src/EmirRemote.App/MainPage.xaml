@@ -82,7 +82,19 @@
                             CornerRadius="12" />
                     <Label x:Name="ControlStatusLabel" Text="Kontrol izni henüz verilmedi."
                            TextColor="{StaticResource SecondaryText}" FontSize="12" />
-                    <Button x:Name="ScreenShareConsentButton" Text="Android ekran paylaşım izni ver"\n                            IsEnabled="False" Clicked="OnScreenShareConsentClicked"\n                            BackgroundColor="#293447" TextColor="White" CornerRadius="12" />\n                    <Image x:Name="RemoteScreenImage" Aspect="AspectFit" HeightRequest="300"\n                           BackgroundColor="#080B10" />\n                    <Button x:Name="StopScreenShareButton" Text="Ekran paylaşımını durdur"\n                            Clicked="OnStopScreenShareClicked"\n                            BackgroundColor="#7A3038" TextColor="White" CornerRadius="12" />\n                    <Label x:Name="ScreenFrameInfoLabel" Text="Canlı görüntü bekleniyor."\n                           TextColor="{StaticResource SecondaryText}" FontSize="12" />\n                    <Label x:Name="ScreenShareStatusLabel" Text="Ekran paylaşımı izni henüz istenmedi."\n                           TextColor="{StaticResource SecondaryText}" FontSize="12" />\n                    <Button x:Name="DisableControlButton" Text="Kontrol iznini kapat"
+                    <Button x:Name="ScreenShareConsentButton" Text="Android ekran paylaşım izni ver"
+                            IsEnabled="False" Clicked="OnScreenShareConsentClicked"
+                            BackgroundColor="#293447" TextColor="White" CornerRadius="12" />
+                    <Image x:Name="RemoteScreenImage" Aspect="AspectFit" HeightRequest="300"
+                           BackgroundColor="#080B10" />
+                    <Button x:Name="StopScreenShareButton" Text="Ekran paylaşımını durdur"
+                            Clicked="OnStopScreenShareClicked"
+                            BackgroundColor="#7A3038" TextColor="White" CornerRadius="12" />
+                    <Label x:Name="ScreenFrameInfoLabel" Text="Canlı görüntü bekleniyor."
+                           TextColor="{StaticResource SecondaryText}" FontSize="12" />
+                    <Label x:Name="ScreenShareStatusLabel" Text="Ekran paylaşımı izni henüz istenmedi."
+                           TextColor="{StaticResource SecondaryText}" FontSize="12" />
+                    <Button x:Name="DisableControlButton" Text="Kontrol iznini kapat"
                             IsEnabled="False" Clicked="OnDisableControlClicked"
                             BackgroundColor="#7A3038" TextColor="White" CornerRadius="12" />
                     <Button x:Name="EndPairingButton" Text="Eşleştirmeyi bitir"
