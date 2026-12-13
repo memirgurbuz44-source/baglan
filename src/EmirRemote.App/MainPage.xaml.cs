@@ -186,6 +186,7 @@ public partial class MainPage : ContentPage
                     ResetPairingState(); SetPairingControls(false);
 #if ANDROID
                     Platforms.Android.MainActivity.StopScreenCapture();
+                    Platforms.Android.RemoteAccessibilityService.CancelRemoteGesture();
 #endif
 #if WINDOWS
                     Platforms.Windows.WindowsScreenCapture.Stop();
@@ -209,6 +210,7 @@ public partial class MainPage : ContentPage
                     ResetPairingState(); SetPairingControls(false);
 #if ANDROID
                     Platforms.Android.MainActivity.StopScreenCapture();
+                    Platforms.Android.RemoteAccessibilityService.CancelRemoteGesture();
 #endif
 #if WINDOWS
                     Platforms.Windows.WindowsScreenCapture.Stop();
@@ -391,6 +393,7 @@ public partial class MainPage : ContentPage
         {
 #if ANDROID
             Platforms.Android.MainActivity.StopScreenCapture();
+                    Platforms.Android.RemoteAccessibilityService.CancelRemoteGesture();
 #endif
 #if WINDOWS
             Platforms.Windows.WindowsScreenCapture.Stop();
@@ -489,6 +492,7 @@ public partial class MainPage : ContentPage
         DisconnectButton.IsEnabled = false;
 #if ANDROID
         Platforms.Android.MainActivity.StopScreenCapture();
+                    Platforms.Android.RemoteAccessibilityService.CancelRemoteGesture();
 #endif
 #if WINDOWS
         Platforms.Windows.WindowsScreenCapture.Stop();
@@ -521,6 +525,7 @@ public partial class MainPage : ContentPage
     {
 #if ANDROID
         Platforms.Android.MainActivity.StopScreenCapture();
+                    Platforms.Android.RemoteAccessibilityService.CancelRemoteGesture();
 #endif
 #if WINDOWS
         Platforms.Windows.WindowsScreenCapture.Stop();
