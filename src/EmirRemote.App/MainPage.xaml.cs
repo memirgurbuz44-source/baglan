@@ -120,6 +120,9 @@ public partial class MainPage : ContentPage
 #if ANDROID
                 if (!enabled) Platforms.Android.MainActivity.StopScreenCapture();
 #endif
+#if WINDOWS
+                if (!enabled) Platforms.Windows.WindowsScreenCapture.Stop();
+#endif
                 ControlStatusLabel.Text = enabled
                     ? "Uzaktan kontrol izni açık. Canlı kontrol aktarımı bu sürümde henüz yok."
                     : "Uzaktan kontrol izni kapalı.";
@@ -277,10 +280,31 @@ public partial class MainPage : ContentPage
 #if ANDROID
         Platforms.Android.MainActivity.StopScreenCapture();
 #endif
+#if WINDOWS
+        Platforms.Windows.WindowsScreenCapture.Stop();
+#endif
         ScreenShareStatusLabel.Text = "Ekran paylaşımı durduruldu.";
         ScreenFrameInfoLabel.Text = "Canlı görüntü durduruldu.";
         RemoteScreenImage.Source = null;
     }
+
+#if WINDOWS
+    private async Task SendWindowsFrameAsync(string jpegBase64, int width, int height)
+    {
+        var connection = _connection;
+        if (connection?.State != HubConnectionState.Connected || !_controlEnabled || _isController)
+        {
+            Platforms.Windows.WindowsScreenCapture.Stop();
+            return;
+        }
+        try { await connection.InvokeAsync("RelayScreenFrame", jpegBase64, width, height); }
+        catch (Exception ex)
+        {
+            MainThread.BeginInvokeOnMainThread(() => ScreenShareStatusLabel.Text =
+                "Görüntü gönderilemedi: " + ex.GetBaseException().Message);
+        }
+    }
+#endif
 
 #if ANDROID
     private async void OnAndroidFrameAvailable(string jpegBase64, int width, int height)
@@ -305,8 +329,14 @@ public partial class MainPage : ContentPage
         ScreenShareStatusLabel.Text = accepted
             ? "Ekran yakalama başladı. Paylaşım, kontrol izni açıkken sürer."
             : "Ekran paylaşım izni verilmedi; paylaşım başlamadı.";
-#else
-        await DisplayAlert("Bilgi", "Windows ekran seçme izni entegrasyonu henüz eklenmedi.", "Tamam");
+#elif WINDOWS
+        if (!_isPaired || _isController || !_controlEnabled) return;
+        var approved = await DisplayAlert("Windows ekran paylaşımı",
+            "Bu bilgisayarın ana ekranı eşleşen cihaza canlı olarak gönderilecek. Oturum boyunca ekranda bu uygulamayı açık tut. Paylaşımı istediğin an durdurabilirsin.",
+            "Paylaşımı başlat", "İptal");
+        if (!approved) return;
+        Platforms.Windows.WindowsScreenCapture.Start(SendWindowsFrameAsync);
+        ScreenShareStatusLabel.Text = "Windows ekran paylaşımı etkin. Durdur düğmesiyle istediğin an bitirebilirsin.";
 #endif
     }
 
@@ -329,6 +359,9 @@ public partial class MainPage : ContentPage
         DisconnectButton.IsEnabled = false;
 #if ANDROID
         Platforms.Android.MainActivity.StopScreenCapture();
+#endif
+#if WINDOWS
+        Platforms.Windows.WindowsScreenCapture.Stop();
 #endif
         await DisposeConnectionAsync();
         ConnectionStatusLabel.Text = "Bağlantı kesildi.";
