@@ -79,6 +79,14 @@ public partial class MainPage : ContentPage
 #endif
             });
 
+            _connection.On("ScreenShareStopped", () => MainThread.BeginInvokeOnMainThread(() =>
+            {
+                RemoteScreenImage.Source = null;
+                _remoteScreenWidth = 0;
+                _remoteScreenHeight = 0;
+                ScreenFrameInfoLabel.Text = "Hedef cihaz ekran paylaşımını durdurdu.";
+            }));
+
             _connection.On<string, int, int>("ScreenFrame", (jpegBase64, width, height) =>
             {
                 try
@@ -374,10 +382,16 @@ public partial class MainPage : ContentPage
 #if WINDOWS
             Platforms.Windows.WindowsScreenCapture.Stop();
 #endif
+            if (_connection?.State == HubConnectionState.Connected && _isPaired && !_isController)
+            {
+                try { await _connection.InvokeAsync("NotifyScreenShareStopped"); } catch { }
+            }
             ScreenShareStatusLabel.Text = "Ekran paylaşımı durduruldu.";
         }
         ScreenFrameInfoLabel.Text = "Canlı görüntü durduruldu.";
         RemoteScreenImage.Source = null;
+        _remoteScreenWidth = 0;
+        _remoteScreenHeight = 0;
     }
 
 #if WINDOWS
