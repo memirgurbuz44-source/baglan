@@ -9,12 +9,12 @@ public static class Program
     public static void Main(string[] args)
     {
         ComWrappersSupport.InitializeComWrappers();
-        global::Microsoft.UI.Xaml.Application.Start(_ =>
+        global::Microsoft.UI.Xaml.Application.Start(_args =>
         {
             var context = new DispatcherQueueSynchronizationContext(
                 DispatcherQueue.GetForCurrentThread());
             SynchronizationContext.SetSynchronizationContext(context);
-            _ = new global::EmirRemote.App.App();
+            var app = new global::EmirRemote.App.App();
         });
     }
 }
