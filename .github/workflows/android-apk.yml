@@ -13,6 +13,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: emir-remote-build
+  cancel-in-progress: true
+
 jobs:
   build-server:
     runs-on: ubuntu-latest
