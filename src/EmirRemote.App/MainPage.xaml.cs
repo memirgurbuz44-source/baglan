@@ -151,7 +151,7 @@ public partial class MainPage : ContentPage
     {
         RequestControlButton.IsEnabled = _isPaired && _isController && !_controlEnabled;
         DisableControlButton.IsEnabled = _isPaired && _controlEnabled;
-        EndPairingButton.IsEnabled = _isPaired;
+        EndPairingButton.IsEnabled = _isPaired;\n#if ANDROID\n        ScreenShareConsentButton.IsEnabled = _isPaired && !_isController;\n#else\n        ScreenShareConsentButton.IsEnabled = false;\n#endif
     }
 
     private void SetPairingControls(bool enabled)
@@ -196,7 +196,7 @@ public partial class MainPage : ContentPage
         catch (Exception ex) { ControlStatusLabel.Text = ex.GetBaseException().Message; }
     }
 
-    private async void OnDisableControlClicked(object sender, EventArgs e)
+    private async void OnScreenShareConsentClicked(object sender, EventArgs e)\n    {\n#if ANDROID\n        if (!_isPaired || _isController) return;\n        var accepted = await Platforms.Android.MainActivity.RequestScreenCaptureAsync();\n        ScreenShareStatusLabel.Text = accepted\n            ? "Android ekran paylaşım izni verildi. Görüntü aktarımı henüz bağlanmadı."\n            : "Ekran paylaşım izni verilmedi; paylaşım başlamadı.";\n#else\n        await DisplayAlert("Bilgi", "Windows ekran seçme izni entegrasyonu henüz eklenmedi.", "Tamam");\n#endif\n    }\n\n    private async void OnDisableControlClicked(object sender, EventArgs e)
     {
         if (_connection?.State != HubConnectionState.Connected) return;
         try { await _connection.InvokeAsync("DisableControl"); }
