@@ -46,18 +46,21 @@ jobs:
       - name: Install MAUI Windows workload
         run: dotnet workload install maui-windows
       - name: Publish Windows EXE
-        run: dotnet publish src/EmirRemote.App/EmirRemote.App.csproj -f net10.0-windows10.0.19041.0 -c Release -r win-x64 --self-contained true -p:TargetFrameworks=net10.0-windows10.0.19041.0 -p:WindowsPackageType=None -p:WindowsAppSDKSelfContained=true
-      - name: Verify Windows EXE
+        run: dotnet publish src/EmirRemote.App/EmirRemote.App.csproj -f net10.0-windows10.0.19041.0 -c Release -r win-x64 --self-contained true -p:TargetFrameworks=net10.0-windows10.0.19041.0 -p:WindowsPackageType=None -p:WindowsAppSDKSelfContained=true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:IncludeAllContentForSelfExtract=true -p:EnableCompressionInSingleFile=true
+      - name: Verify single-file Windows EXE
         shell: pwsh
         run: |
-          $exe = Get-ChildItem "src/EmirRemote.App/bin/Release/net10.0-windows10.0.19041.0/win-x64/publish" -Filter "*.exe" -File | Select-Object -First 1
+          $publish = "src/EmirRemote.App/bin/Release/net10.0-windows10.0.19041.0/win-x64/publish"
+          $exe = Get-ChildItem $publish -Filter "*.exe" -File | Select-Object -First 1
           if (-not $exe) { throw "Windows EXE bulunamadi." }
-          Write-Host "EXE hazir: $($exe.FullName)"
-      - name: Upload Windows EXE package
+          Write-Host "Tek dosya EXE adayi: $($exe.FullName)"
+          Write-Host "Boyut: $([math]::Round($exe.Length / 1MB, 2)) MB"
+          Get-ChildItem $publish -File | Where-Object { $_.Name -ne $exe.Name } | ForEach-Object { Write-Host "Ek dosya: $($_.Name)" }
+      - name: Upload single Windows EXE
         uses: actions/upload-artifact@v4
         with:
-          name: Emir-Remote-Windows-EXE-x64
-          path: src/EmirRemote.App/bin/Release/net10.0-windows10.0.19041.0/win-x64/publish/**
+          name: Emir-Remote-Windows-Single-EXE-x64
+          path: src/EmirRemote.App/bin/Release/net10.0-windows10.0.19041.0/win-x64/publish/*.exe
           if-no-files-found: error
           retention-days: 14
 
