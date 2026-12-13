@@ -1,11 +1,13 @@
 using System.Drawing;
 using System.Drawing.Imaging;
-using System.Drawing.CopyPixelOperation;
 
 namespace EmirRemote.App.Platforms.Windows;
 
 internal static class WindowsScreenCapture
 {
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern int GetSystemMetrics(int index);
+
     private static CancellationTokenSource? _captureCts;
     public static bool IsRunning => _captureCts is { IsCancellationRequested: false };
 
@@ -30,14 +32,14 @@ internal static class WindowsScreenCapture
         {
             try
             {
-                var bounds = System.Windows.Forms.Screen.PrimaryScreen?.Bounds
-                    ?? new Rectangle(0, 0, 1280, 720);
-                var width = Math.Clamp(bounds.Width, 1, 1920);
-                var height = Math.Max(1, (int)Math.Round(bounds.Height * (width / (double)Math.Max(1, bounds.Width))));
+                var screenWidth = Math.Max(1, GetSystemMetrics(0));
+                var screenHeight = Math.Max(1, GetSystemMetrics(1));
+                var width = Math.Min(screenWidth, 1920);
+                var height = Math.Max(1, (int)Math.Round(screenHeight * (width / (double)screenWidth)));
                 using var bitmap = new Bitmap(width, height, PixelFormat.Format24bppRgb);
                 using (var graphics = Graphics.FromImage(bitmap))
                 {
-                    graphics.CopyFromScreen(bounds.Left, bounds.Top, 0, 0, new Size(width, height),
+                    graphics.CopyFromScreen(0, 0, 0, 0, new Size(width, height),
                         CopyPixelOperation.SourceCopy);
                 }
                 using var stream = new MemoryStream();
