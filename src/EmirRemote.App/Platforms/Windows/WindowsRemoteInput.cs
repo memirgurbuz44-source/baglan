@@ -32,17 +32,32 @@ internal static class WindowsRemoteInput
 
     public static void SendKey(string key, string action)
     {
-        var virtualKey = key.ToUpperInvariant() switch
+        var upper = key.ToUpperInvariant();
+        var needsShift = false;
+        int virtualKey;
+        if (key.Length == 1 && char.IsLetter(key[0]))
         {
-            "ENTER" => 0x0D, "ESCAPE" => 0x1B, "BACKSPACE" => 0x08, "TAB" => 0x09,
-            "SPACE" => 0x20, "ARROWUP" => 0x26, "ARROWDOWN" => 0x28,
-            "ARROWLEFT" => 0x25, "ARROWRIGHT" => 0x27, "SHIFT" => 0x10,
-            "CTRL" => 0x11, "ALT" => 0x12,
-            _ when key.Length == 1 => (int)(VkKeyScan(key[0]) & 0xff),
-            _ => 0
-        };
+            var mapped = VkKeyScan(key[0]);
+            if (mapped == -1) return;
+            virtualKey = mapped & 0xff;
+            needsShift = (mapped & 0x0100) != 0;
+        }
+        else
+        {
+            virtualKey = upper switch
+            {
+                "ENTER" => 0x0D, "ESCAPE" => 0x1B, "BACKSPACE" => 0x08, "TAB" => 0x09,
+                "SPACE" => 0x20, "ARROWUP" => 0x26, "ARROWDOWN" => 0x28,
+                "ARROWLEFT" => 0x25, "ARROWRIGHT" => 0x27, "SHIFT" => 0x10,
+                "CTRL" => 0x11, "ALT" => 0x12,
+                _ when key.Length == 1 && char.IsDigit(key[0]) => key[0],
+                _ => 0
+            };
+        }
         if (virtualKey == 0) return;
+        if (needsShift && action == "down") keybd_event(VkShift, 0, 0, 0);
         keybd_event((byte)virtualKey, 0, action == "up" ? KeyUp : 0, 0);
+        if (needsShift && action == "up") keybd_event(VkShift, 0, KeyUp, 0);
     }
 
     public static void SendPointer(double normalizedX, double normalizedY, string action, string? button)
