@@ -21,6 +21,30 @@ internal static class WindowsRemoteInput
     [DllImport("user32.dll")]
     private static extern void mouse_event(uint flags, uint dx, uint dy, uint data, nuint extraInfo);
 
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern short VkKeyScan(char character);
+
+    [DllImport("user32.dll")]
+    private static extern void keybd_event(byte virtualKey, byte scanCode, uint flags, nuint extraInfo);
+
+    private const uint KeyUp = 0x0002;
+    private const byte VkShift = 0x10;
+
+    public static void SendKey(string key, string action)
+    {
+        var virtualKey = key.ToUpperInvariant() switch
+        {
+            "ENTER" => 0x0D, "ESCAPE" => 0x1B, "BACKSPACE" => 0x08, "TAB" => 0x09,
+            "SPACE" => 0x20, "ARROWUP" => 0x26, "ARROWDOWN" => 0x28,
+            "ARROWLEFT" => 0x25, "ARROWRIGHT" => 0x27, "SHIFT" => 0x10,
+            "CTRL" => 0x11, "ALT" => 0x12,
+            _ when key.Length == 1 => (int)(VkKeyScan(key[0]) & 0xff),
+            _ => 0
+        };
+        if (virtualKey == 0) return;
+        keybd_event((byte)virtualKey, 0, action == "up" ? KeyUp : 0, 0);
+    }
+
     public static void SendPointer(double normalizedX, double normalizedY, string action, string? button)
     {
         var width = Math.Max(1, GetSystemMetrics(0));
