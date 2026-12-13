@@ -21,7 +21,7 @@
                     <Label x:Name="PlatformLabel" Text="Platform algılanıyor..."
                            FontSize="19" FontAttributes="Bold"
                            TextColor="{StaticResource PrimaryText}" />
-                    <Label Text="Emir Remote • SignalR bağlantı testi"
+                    <Label Text="Emir Remote • SignalR bağlantısı"
                            FontSize="12" TextColor="{StaticResource SecondaryText}" />
                 </VerticalStackLayout>
             </Border>
@@ -31,15 +31,13 @@
                 <VerticalStackLayout Spacing="12">
                     <Label Text="Cloud sunucusu" FontSize="18" FontAttributes="Bold"
                            TextColor="{StaticResource PrimaryText}" />
-                    <Label Text="Emir Remote sunucusunun HTTPS adresi."
-                           TextColor="{StaticResource SecondaryText}" FontSize="13" />
                     <Entry x:Name="ServerUrlEntry"
                            Text="https://emir-remote-server.onrender.com"
                            Placeholder="https://sunucu-adresin"
                            Keyboard="Url" ClearButtonVisibility="WhileEditing"
                            TextColor="{StaticResource PrimaryText}"
                            PlaceholderColor="#78869A" />
-                    <Button x:Name="ConnectButton" Text="Sunucuya bağlan ve test et"
+                    <Button x:Name="ConnectButton" Text="Sunucuya bağlan"
                             BackgroundColor="{StaticResource Accent}"
                             TextColor="#0D1715" CornerRadius="12"
                             Clicked="OnConnectClicked" />
@@ -55,20 +53,36 @@
             <Border BackgroundColor="{StaticResource PanelBackground}"
                     StrokeThickness="0" Padding="18" StrokeShape="RoundRectangle 18">
                 <VerticalStackLayout Spacing="12">
-                    <Label Text="Cihaza bağlan" FontSize="18" FontAttributes="Bold"
+                    <Label Text="Cihaz eşleştirme" FontSize="18" FontAttributes="Bold"
                            TextColor="{StaticResource PrimaryText}" />
-                    <Label Text="Cihaz eşleştirme, kimlik doğrulama ve karşı cihazın açık onayı sunucu tarafında tamamlanana kadar kapalıdır."
+                    <Label Text="Bu cihazı kontrol ettirmek için geçici kod oluştur. Diğer cihaz kodu girdikten sonra bağlantıyı burada açıkça onaylaman gerekir."
                            TextColor="{StaticResource SecondaryText}" FontSize="13" />
-                    <Entry x:Name="PairCodeEntry" Placeholder="Eşleştirme henüz etkin değil"
-                           IsEnabled="False"
+                    <Button x:Name="CreateCodeButton" Text="Bu cihaz için kod oluştur"
+                            IsEnabled="False" Clicked="OnCreateCodeClicked"
+                            BackgroundColor="{StaticResource Accent}"
+                            TextColor="#0D1715" CornerRadius="12" />
+                    <Label x:Name="PairCodeLabel" Text="Henüz kod oluşturulmadı."
+                           FontSize="22" FontAttributes="Bold"
+                           TextColor="{StaticResource PrimaryText}"
+                           HorizontalTextAlignment="Center" />
+                    <Label Text="Diğer cihazda görünen kodu buraya gir:"
+                           TextColor="{StaticResource SecondaryText}" FontSize="13" />
+                    <Entry x:Name="PairCodeEntry" Placeholder="6 haneli kod"
+                           Keyboard="Numeric" MaxLength="6"
                            TextColor="{StaticResource PrimaryText}"
                            PlaceholderColor="#78869A" />
-                    <Label Text="Henüz eşleştirilmiş cihaz yok."
+                    <Button x:Name="RequestPairButton" Text="Koda sahip cihaza bağlanma isteği gönder"
+                            IsEnabled="False" Clicked="OnRequestPairClicked"
+                            BackgroundColor="#293447" TextColor="White" CornerRadius="12" />
+                    <Label x:Name="PairingStatusLabel" Text="Eşleştirilmiş cihaz yok."
                            TextColor="{StaticResource SecondaryText}" FontSize="12" />
+                    <Button x:Name="EndPairingButton" Text="Eşleştirmeyi bitir"
+                            IsEnabled="False" Clicked="OnEndPairingClicked"
+                            BackgroundColor="#7A3038" TextColor="White" CornerRadius="12" />
                 </VerticalStackLayout>
             </Border>
 
-            <Label Text="Bu sürüm yalnızca sunucu bağlantısını ve SignalR Ping yanıtını test eder. Ekran paylaşımı veya uzaktan giriş etkin değildir. Gelecekteki oturumlar hedef cihazın açık onayını, görünür oturum göstergesini ve anında bağlantı kesmeyi gerektirir."
+            <Label Text="Kod 3 dakika geçerlidir ve tek kullanımlıktır. Eşleştirme hedef cihazın açık onayını gerektirir. Bu sürüm henüz ekran paylaşmaz veya uzaktan giriş göndermez."
                    FontSize="11" TextColor="{StaticResource SecondaryText}" />
         </VerticalStackLayout>
     </ScrollView>
