@@ -31,14 +31,14 @@ jobs:
   build-windows:
     runs-on: windows-latest
     env:
-      DOTNET_ROOT: ${{ runner.temp }}\dotnet10
-      DOTNET_MULTILEVEL_LOOKUP: 0
+      DOTNET_ROOT: 'C:\dotnet10'
+      DOTNET_MULTILEVEL_LOOKUP: '0'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.405
-          install-dir: ${{ runner.temp }}\dotnet10
+          install-dir: 'C:\dotnet10'
           cache: true
           cache-dependency-path: src/EmirRemote.App/EmirRemote.App.csproj
       - name: Verify isolated .NET SDK
@@ -68,14 +68,14 @@ jobs:
   build-android:
     runs-on: windows-latest
     env:
-      DOTNET_ROOT: ${{ runner.temp }}\dotnet10
-      DOTNET_MULTILEVEL_LOOKUP: 0
+      DOTNET_ROOT: 'C:\dotnet10'
+      DOTNET_MULTILEVEL_LOOKUP: '0'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.405
-          install-dir: ${{ runner.temp }}\dotnet10
+          install-dir: 'C:\dotnet10'
           cache: true
           cache-dependency-path: src/EmirRemote.App/EmirRemote.App.csproj
       - name: Verify isolated .NET SDK
