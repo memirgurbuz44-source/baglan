@@ -143,7 +143,7 @@ public class MainActivity : MauiAppCompatActivity
                 if (image is null) return;
                 var now = Stopwatch.GetTimestamp();
                 var previous = Interlocked.Read(ref _lastFrame);
-                if (previous != 0 && Stopwatch.GetElapsedTime(previous, now).TotalMilliseconds < 200) return;
+                if (previous != 0 && Stopwatch.GetElapsedTime(previous, now).TotalMilliseconds < 16) return;
                 Interlocked.Exchange(ref _lastFrame, now);
                 var plane = image.GetPlanes()[0];
                 var width = image.Width;
