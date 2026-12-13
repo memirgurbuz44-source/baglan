@@ -92,6 +92,9 @@
                                       DragInteraction="OnRemotePointerMove"
                                       EndInteraction="OnRemotePointerEnd" />
                     </Grid>
+                    <Entry x:Name="RemoteKeyboardEntry" Placeholder="Windows cihazına yazı gönder (harf/rakam)"
+                           Completed="OnRemoteKeyboardCompleted" IsEnabled="False"
+                           TextColor="{StaticResource PrimaryText}" PlaceholderColor="#78869A" />
                     <Button x:Name="EnableAndroidControlButton" Text="Android dokunma iznini Ayarlar'dan aç"
                             Clicked="OnEnableAndroidControlClicked"
                             BackgroundColor="#293447" TextColor="White" CornerRadius="12" />
@@ -111,7 +114,7 @@
                 </VerticalStackLayout>
             </Border>
 
-            <Label Text="Android ve Windows ekran paylaşımı, kullanıcı onayı ve görünür durdurma kontrolüyle prototip olarak eklendi. Android dokunma izni Ayarlar'dan ayrıca açılır."
+            <Label Text="Ekran paylaşımı ve onaylı fare/dokunma aktarımı prototip olarak eklendi. Windows hedefinde klavye metni gönderilebilir. Android dokunma kontrolü için Erişilebilirlik izni gerekir."
                    FontSize="11" TextColor="{StaticResource SecondaryText}" />
         </VerticalStackLayout>
     </ScrollView>
