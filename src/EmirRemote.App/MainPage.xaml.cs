@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.SignalR.Client;
+using Microsoft.Maui.Graphics;
 
 namespace EmirRemote.App;
 
@@ -142,6 +143,9 @@ public partial class MainPage : ContentPage
 #if ANDROID
                 Platforms.Android.MainActivity.StopScreenCapture();
 #endif
+#if WINDOWS
+                Platforms.Windows.WindowsScreenCapture.Stop();
+#endif
                 PairingStatusLabel.Text = "Eşleştirme sona erdi.";
                 ControlStatusLabel.Text = "Kontrol izni kapatıldı.";
                 UpdateControls();
@@ -153,6 +157,12 @@ public partial class MainPage : ContentPage
                 {
                     ConnectionStatusLabel.Text = "Bağlantı yenileniyor...";
                     ResetPairingState(); SetPairingControls(false);
+#if ANDROID
+                    Platforms.Android.MainActivity.StopScreenCapture();
+#endif
+#if WINDOWS
+                    Platforms.Windows.WindowsScreenCapture.Stop();
+#endif
                 });
                 return Task.CompletedTask;
             };
@@ -170,6 +180,12 @@ public partial class MainPage : ContentPage
                     ConnectionStatusLabel.Text = "Bağlantı kapandı.";
                     ConnectButton.IsEnabled = true; DisconnectButton.IsEnabled = false;
                     ResetPairingState(); SetPairingControls(false);
+#if ANDROID
+                    Platforms.Android.MainActivity.StopScreenCapture();
+#endif
+#if WINDOWS
+                    Platforms.Windows.WindowsScreenCapture.Stop();
+#endif
                 });
                 return Task.CompletedTask;
             };
