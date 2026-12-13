@@ -10,8 +10,9 @@
     <ApplicationTitle>Emir Remote</ApplicationTitle>
     <ApplicationId>com.emirremote.app</ApplicationId>
     <ApplicationDisplayVersion>0.2.0</ApplicationDisplayVersion>
-    <ApplicationVersion>2</ApplicationVersion>
+    <ApplicationVersion>3</ApplicationVersion>
     <WindowsPackageType>None</WindowsPackageType>
+    <SupportedOSPlatformVersion Condition="'$(TargetFramework)' == 'net10.0-android'">28.0</SupportedOSPlatformVersion>
   </PropertyGroup>
   <ItemGroup Condition="'$(TargetFramework)' == 'net10.0-windows10.0.19041.0'">
     <PackageReference Include="System.Drawing.Common" Version="10.0.0" />
