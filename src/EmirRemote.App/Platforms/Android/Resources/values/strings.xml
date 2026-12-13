@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="emir_remote_accessibility_description">Yalnızca eşleştirilmiş ve kullanıcının izin verdiği Emir Remote oturumunda dokunma hareketlerini iletir. İzin Android Ayarları üzerinden kullanıcı tarafından açılır.</string>
+</resources>
