@@ -99,6 +99,14 @@ jobs:
       - name: Build Android APK
         shell: pwsh
         run: dotnet publish src/EmirRemote.App/EmirRemote.App.csproj -f net10.0-android -c Release -p:TargetFrameworks=net10.0-android -p:AndroidPackageFormat=apk -p:RunAOTCompilation=false -p:AndroidEnableProfiledAot=false -p:PublishAot=false --source https://pkgs.dev.azure.com/dnceng/public/_packaging/dotnet-public/nuget/v3/index.json --source https://api.nuget.org/v3/index.json
+      - name: Verify Android APK
+        shell: pwsh
+        run: |
+          $apk = Get-ChildItem "src/EmirRemote.App/bin/Release/net10.0-android" -Filter "*.apk" -File -Recurse | Select-Object -First 1
+          if (-not $apk) { throw "APK dosyasi olusmadi." }
+          Write-Host "APK hazir: $($apk.FullName)"
+          Write-Host "Boyut: $([math]::Round($apk.Length / 1MB, 2)) MB"
+          Get-FileHash $apk.FullName -Algorithm SHA256
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
