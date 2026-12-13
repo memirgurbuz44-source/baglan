@@ -174,8 +174,27 @@ public sealed class SignalingHub : Hub
         await Clients.Client(other).SendAsync(eventName, sdp);
     }
 
+    // Screen frames may only flow from the code-displaying target to the approved controller.
+    // JPEG payloads are capped to protect the signaling server; production should use peer-to-peer WebRTC.
+    public async Task RelayScreenFrame(string jpegBase64, int width, int height)
+    {
+        if (string.IsNullOrWhiteSpace(jpegBase64) || jpegBase64.Length > 700_000 ||
+            width is < 1 or > 3840 || height is < 1 or > 2160)
+            throw new HubException("Ekran karesi geçersiz veya çok büyük.");
+
+        var controller = PairTargets.FirstOrDefault(x => x.Value == Context.ConnectionId).Key;
+        if (string.IsNullOrWhiteSpace(controller) ||
+            !ActiveControls.TryGetValue(controller, out var activeTarget) ||
+            activeTarget != Context.ConnectionId ||
+            PairedDevices.GetValueOrDefault(controller) != Context.ConnectionId)
+            throw new HubException("Ekran aktarımı için hedef cihazın kontrol izni gerekli.");
+
+        CheckInputRate();
+        await Clients.Client(controller).SendAsync("ScreenFrame", jpegBase64, width, height);
+    }
+
     // Remote input is accepted only while the target has explicitly approved control.
-    // Screen frames may only flow from the code-displaying target to the approved controller.\n    // JPEG payloads are capped to protect the signaling server; production should use peer-to-peer WebRTC.\n    public async Task RelayScreenFrame(string jpegBase64, int width, int height)\n    {\n        if (string.IsNullOrWhiteSpace(jpegBase64) || jpegBase64.Length > 700_000 ||\n            width is < 1 or > 3840 || height is < 1 or > 2160)\n            throw new HubException("Ekran karesi geçersiz veya çok büyük.");\n        var controller = PairTargets.FirstOrDefault(x => x.Value == Context.ConnectionId).Key;\n        if (string.IsNullOrWhiteSpace(controller) ||\n            !ActiveControls.TryGetValue(controller, out var activeTarget) ||\n            activeTarget != Context.ConnectionId ||\n            PairedDevices.GetValueOrDefault(controller) != Context.ConnectionId)\n            throw new HubException("Ekran aktarımı için hedef cihazın kontrol izni gerekli.");\n        CheckInputRate();\n        await Clients.Client(controller).SendAsync("ScreenFrame", jpegBase64, width, height);\n    }\n\n    public async Task RelayPointer(double x, double y, string action, string? button = null)
+    public async Task RelayPointer(double x, double y, string action, string? button = null)
     {
         var target = GetAuthorizedTarget();
         if (double.IsNaN(x) || double.IsInfinity(x) || double.IsNaN(y) || double.IsInfinity(y) ||
