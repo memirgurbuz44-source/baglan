@@ -92,7 +92,7 @@
                                       DragInteraction="OnRemotePointerMove"
                                       EndInteraction="OnRemotePointerEnd" />
                     </Grid>
-                    <Entry x:Name="RemoteKeyboardEntry" Placeholder="Windows cihazına yazı gönder (harf/rakam)"
+                    <Entry x:Name="RemoteKeyboardEntry" Placeholder="Windows cihazına yazı gönder (en fazla 40 karakter)" MaxLength="40"
                            Completed="OnRemoteKeyboardCompleted" IsEnabled="False"
                            TextColor="{StaticResource PrimaryText}" PlaceholderColor="#78869A" />
                     <Button x:Name="EnableAndroidControlButton" Text="Android dokunma iznini Ayarlar'dan aç"
