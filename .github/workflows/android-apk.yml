@@ -50,51 +50,19 @@ jobs:
             windows-maui-windows-${{ runner.os }}-
       - name: Install MAUI Windows workload
         run: dotnet workload install maui-windows
-      - name: Publish unpackaged Windows app
-        run: dotnet publish src/EmirRemote.App/EmirRemote.App.csproj -f net10.0-windows10.0.19041.0 -c Release -r win-x64 -p:TargetFrameworks=net10.0-windows10.0.19041.0 -p:WindowsPackageType=None
-      - name: Upload Windows app files
+      - name: Publish Windows EXE
+        run: dotnet publish src/EmirRemote.App/EmirRemote.App.csproj -f net10.0-windows10.0.19041.0 -c Release -r win-x64 --self-contained true -p:TargetFrameworks=net10.0-windows10.0.19041.0 -p:WindowsPackageType=None -p:WindowsAppSDKSelfContained=true
+      - name: Verify Windows EXE
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem "src/EmirRemote.App/bin/Release/net10.0-windows10.0.19041.0/win-x64/publish" -Filter "*.exe" -File | Select-Object -First 1
+          if (-not $exe) { throw "Windows EXE bulunamadi." }
+          Write-Host "EXE hazir: $($exe.FullName)"
+      - name: Upload Windows EXE package
         uses: actions/upload-artifact@v4
         with:
-          name: Emir-Remote-Windows-x64
+          name: Emir-Remote-Windows-EXE-x64
           path: src/EmirRemote.App/bin/Release/net10.0-windows10.0.19041.0/win-x64/publish/**
-          if-no-files-found: error
-          retention-days: 14
-      - name: Install WiX Toolset
-        shell: pwsh
-        run: |
-          choco install wixtoolset -y --no-progress
-          "$env:ProgramFiles(x86)\\WiX Toolset v3.14\\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
-      - name: Create MSI installer
-        shell: pwsh
-        run: |
-          $publishDir = (Resolve-Path "src/EmirRemote.App/bin/Release/net10.0-windows10.0.19041.0/win-x64/publish").Path
-          @'
-          <?xml version="1.0" encoding="UTF-8"?>
-          <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
-            <Product Id="*" Name="Emir Remote" Language="1033" Version="1.0.0" Manufacturer="Emir Remote" UpgradeCode="7A4BDF63-52A8-4D31-8B16-62E6B7F7B810">
-              <Package InstallerVersion="500" Compressed="yes" InstallScope="perMachine" />
-              <MajorUpgrade DowngradeErrorMessage="A newer version of Emir Remote is already installed." />
-              <MediaTemplate />
-              <Feature Id="MainFeature" Title="Emir Remote" Level="1">
-                <ComponentGroupRef Id="AppFiles" />
-              </Feature>
-              <Directory Id="TARGETDIR" Name="SourceDir">
-                <Directory Id="ProgramFilesFolder">
-                  <Directory Id="INSTALLFOLDER" Name="Emir Remote" />
-                </Directory>
-              </Directory>
-            </Product>
-          </Wix>
-          '@ | Set-Content -Path Product.wxs -Encoding utf8
-          heat dir "$publishDir" -cg AppFiles -dr INSTALLFOLDER -srd -var var.PublishDir -out Harvested.wxs
-          candle -dPublishDir="$publishDir" Product.wxs Harvested.wxs
-          New-Item -ItemType Directory -Force -Path artifacts | Out-Null
-          light -out artifacts/Emir-Remote-Setup-x64.msi Product.wixobj Harvested.wixobj
-      - name: Upload MSI installer
-        uses: actions/upload-artifact@v4
-        with:
-          name: Emir-Remote-MSI-x64
-          path: artifacts/Emir-Remote-Setup-x64.msi
           if-no-files-found: error
           retention-days: 14
 
