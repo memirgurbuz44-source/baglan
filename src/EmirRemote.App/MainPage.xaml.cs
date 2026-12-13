@@ -433,6 +433,8 @@ public partial class MainPage : ContentPage
 #if ANDROID
     private async void OnAndroidScreenCaptureStopped()
     {
+        MainThread.BeginInvokeOnMainThread(() =>
+            ScreenShareStatusLabel.Text = "Android ekran paylaşımı durduruldu.");
         var connection = _connection;
         if (_isPaired && !_isController && connection?.State == HubConnectionState.Connected)
         {
