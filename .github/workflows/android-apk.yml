@@ -49,7 +49,7 @@ jobs:
           restore-keys: |
             windows-maui-windows-${{ runner.os }}-
       - name: Install MAUI Windows workload
-        run: dotnet workload install maui-windows
+        run: dotnet workload install maui-windows --skip-manifest-update
       - name: Publish Windows EXE
         run: dotnet publish src/EmirRemote.App/EmirRemote.App.csproj -f net10.0-windows10.0.19041.0 -c Release -r win-x64 --self-contained true -p:TargetFrameworks=net10.0-windows10.0.19041.0 -p:WindowsPackageType=None -p:WindowsAppSDKSelfContained=true
       - name: Verify Windows EXE
@@ -88,7 +88,7 @@ jobs:
           restore-keys: |
             windows-maui-android-${{ runner.os }}-
       - name: Install MAUI Android workload
-        run: dotnet workload install maui-android
+        run: dotnet workload install maui-android --skip-manifest-update
       - name: Build Android APK
         run: dotnet publish src/EmirRemote.App/EmirRemote.App.csproj -f net10.0-android -c Release -p:AndroidPackageFormat=apk
       - name: Upload APK artifact
