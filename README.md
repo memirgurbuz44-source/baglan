@@ -13,9 +13,10 @@ Android + Windows remote-assistance project. The device that enters the one-time
 - Consent-gated pointer and limited keyboard input relay, with coordinate/key validation and a basic per-second rate limit.
 
 ## Not implemented yet
-- No live screen capture or video stream is currently produced.
-- No platform input injection is connected to the incoming pointer/key events.
-- WebRTC signaling is present, but a WebRTC media client, Android MediaProjection foreground service, Windows screen-capture implementation, and platform-specific user-approved input adapters are still required.
+- Android now has a MediaProjection consent flow and an initial screen-frame capture path while the app is active. Frames are relayed through SignalR to the paired controller (limited to about 5 FPS); this is a prototype transport, not the low-latency WebRTC path.
+- Windows screen capture is not implemented yet.
+- Incoming pointer/key events are relayed by the server, but platform input execution is not connected yet.
+- Android background capture still needs a MediaProjection foreground service for modern Android versions; Android Accessibility input approval and Windows capture/input adapters remain to be implemented.
 - The current in-memory pairing state is intended for a single server instance and is not production-grade authentication.
 
 Do not treat this build as a working remote desktop yet. The target device must always explicitly approve control, show a visible active-session indicator, and provide a clear stop control. Android screen capture must use the system MediaProjection consent prompt; Android touch control requires the user to explicitly enable an Accessibility service in Android Settings. Windows capture/control must be visible to the local user.
