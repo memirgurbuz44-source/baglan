@@ -193,6 +193,15 @@ public sealed class SignalingHub : Hub
         await Clients.Client(controller).SendAsync("ScreenFrame", jpegBase64, width, height);
     }
 
+    public async Task NotifyScreenShareStopped()
+    {
+        var controller = PairTargets.FirstOrDefault(x => x.Value == Context.ConnectionId).Key;
+        if (string.IsNullOrWhiteSpace(controller) ||
+            PairedDevices.GetValueOrDefault(controller) != Context.ConnectionId)
+            throw new HubException("Bu cihaz aktif eşleştirmenin hedefi değil.");
+        await Clients.Client(controller).SendAsync("ScreenShareStopped");
+    }
+
     // Remote input is accepted only while the target has explicitly approved control.
     public async Task RelayPointer(double x, double y, string action, string? button = null)
     {
