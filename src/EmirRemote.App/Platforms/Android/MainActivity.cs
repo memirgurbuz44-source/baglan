@@ -59,11 +59,13 @@ public class MainActivity : MauiAppCompatActivity
         _reader = null;
         try { _projection?.Stop(); } catch { }
         _projection = null;
+        var activity = Platform.CurrentActivity;
+        if (activity is not null) ScreenCaptureForegroundService.Stop(activity);
         try { _thread?.QuitSafely(); } catch { }
         _thread = null;
     }
 
-    protected override void OnActivityResult(int requestCode, Result resultCode, Intent? data)
+    protected override async void OnActivityResult(int requestCode, Result resultCode, Intent? data)
     {
         base.OnActivityResult(requestCode, resultCode, data);
         if (requestCode != RequestCode) return;
@@ -75,7 +77,7 @@ public class MainActivity : MauiAppCompatActivity
         }
         try
         {
-            StartCapture(data);
+            await StartCaptureAsync(data);
             _result?.TrySetResult(true);
         }
         catch (Exception ex)
@@ -87,9 +89,11 @@ public class MainActivity : MauiAppCompatActivity
         finally { _result = null; }
     }
 
-    private void StartCapture(Intent permissionData)
+    private async Task StartCaptureAsync(Intent permissionData)
     {
         StopScreenCapture();
+        if (!await ScreenCaptureForegroundService.StartAsync(this))
+            throw new InvalidOperationException("Ekran paylaşımı bildirimi başlatılamadı.");
         var manager = (MediaProjectionManager?)GetSystemService(Context.MediaProjectionService)
             ?? throw new InvalidOperationException("MediaProjection manager missing.");
         _projection = manager.GetMediaProjection((int)Result.Ok, permissionData)
