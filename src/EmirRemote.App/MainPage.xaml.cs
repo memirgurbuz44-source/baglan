@@ -138,6 +138,13 @@ public partial class MainPage : ContentPage
             _connection.On<bool>("ControlPermissionChanged", enabled => MainThread.BeginInvokeOnMainThread(() =>
             {
                 _controlEnabled = enabled;
+                if (!enabled && _isController)
+                {
+                    RemoteScreenImage.Source = null;
+                    _remoteScreenWidth = 0;
+                    _remoteScreenHeight = 0;
+                    ScreenFrameInfoLabel.Text = "Kontrol izni kapatıldı.";
+                }
 #if ANDROID
                 if (!enabled) Platforms.Android.MainActivity.StopScreenCapture();
 #endif
