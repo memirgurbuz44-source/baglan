@@ -36,12 +36,15 @@ internal static class WindowsScreenCapture
                 var screenHeight = Math.Max(1, GetSystemMetrics(1));
                 var width = Math.Min(screenWidth, 1920);
                 var height = Math.Max(1, (int)Math.Round(screenHeight * (width / (double)screenWidth)));
-                using var bitmap = new Bitmap(width, height, PixelFormat.Format24bppRgb);
-                using (var graphics = Graphics.FromImage(bitmap))
+                using var fullBitmap = new Bitmap(screenWidth, screenHeight, PixelFormat.Format24bppRgb);
+                using (var graphics = Graphics.FromImage(fullBitmap))
                 {
-                    graphics.CopyFromScreen(0, 0, 0, 0, new Size(width, height),
+                    graphics.CopyFromScreen(0, 0, 0, 0, new Size(screenWidth, screenHeight),
                         CopyPixelOperation.SourceCopy);
                 }
+                using var bitmap = new Bitmap(width, height, PixelFormat.Format24bppRgb);
+                using (var scaledGraphics = Graphics.FromImage(bitmap))
+                    scaledGraphics.DrawImage(fullBitmap, 0, 0, width, height);
                 using var stream = new MemoryStream();
                 var encoder = ImageCodecInfo.GetImageEncoders().First(x => x.FormatID == ImageFormat.Jpeg.Guid);
                 using var parameters = new EncoderParameters(1);
