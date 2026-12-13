@@ -6,12 +6,14 @@ public partial class MainPage : ContentPage
 {
     private HubConnection? _connection;
     private bool _isPaired;
+    private bool _isController;
+    private bool _controlEnabled;
 
     public MainPage()
     {
         InitializeComponent();
 #if ANDROID
-        PlatformLabel.Text = "Android cihaz";
+        PlatformLabel.Text = "Android cihaz / tablet";
 #elif WINDOWS
         PlatformLabel.Text = "Windows bilgisayar";
 #else
@@ -34,47 +36,67 @@ public partial class MainPage : ContentPage
         try
         {
             await DisposeConnectionAsync();
-            _connection = new HubConnectionBuilder()
-                .WithUrl(new Uri(uri, "/signal"))
-                .WithAutomaticReconnect()
-                .Build();
+            _connection = new HubConnectionBuilder().WithUrl(new Uri(uri, "/signal"))
+                .WithAutomaticReconnect().Build();
 
             _connection.On<string, string>("PairingRequested", async (requestId, message) =>
             {
                 await MainThread.InvokeOnMainThreadAsync(async () =>
                 {
-                    var approved = await DisplayAlert("Eşleştirme isteği",
-                        message + "\n\nBu cihaza eşleştirme izni veriyor musun?",
+                    var approved = await DisplayAlert("Bağlantı isteği",
+                        message + "\n\nBu cihazın eşleştirilmesine izin veriyor musun?",
                         "Onayla", "Reddet");
                     if (_connection?.State == HubConnectionState.Connected)
                     {
-                        try
-                        {
-                            await _connection.InvokeAsync<bool>("RespondToPairing", requestId, approved);
-                        }
-                        catch (Exception ex)
-                        {
-                            PairingStatusLabel.Text = "İstek yanıtlanamadı: " + ex.GetBaseException().Message;
-                        }
+                        try { await _connection.InvokeAsync<bool>("RespondToPairing", requestId, approved); }
+                        catch (Exception ex) { PairingStatusLabel.Text = "Yanıtlanamadı: " + ex.GetBaseException().Message; }
                     }
                 });
             });
 
-            _connection.On("PairingApproved", () => MainThread.BeginInvokeOnMainThread(() =>
+            _connection.On<bool>("PairingApproved", isController => MainThread.BeginInvokeOnMainThread(() =>
             {
                 _isPaired = true;
-                PairingStatusLabel.Text = "Eşleştirme onaylandı. (Uzaktan kontrol henüz etkin değil.)";
-                EndPairingButton.IsEnabled = true;
+                _isController = isController;
+                PairingStatusLabel.Text = isController
+                    ? "Bağlandı. Bu cihaz KONTROL EDEN cihaz."
+                    : "Bağlandı. Bu cihaz KONTROL EDİLECEK cihaz.";
+                UpdateControls();
             }));
 
             _connection.On("PairingRejected", () => MainThread.BeginInvokeOnMainThread(() =>
-                PairingStatusLabel.Text = "Eşleştirme isteği reddedildi veya zaman aşımına uğradı."));
+                PairingStatusLabel.Text = "Bağlantı isteği reddedildi veya zaman aşımına uğradı."));
+
+            _connection.On<string, string>("ControlRequested", async (requestId, message) =>
+            {
+                await MainThread.InvokeOnMainThreadAsync(async () =>
+                {
+                    var approved = await DisplayAlert("Uzaktan kontrol izni",
+                        message + "\n\nDiğer cihazın bu cihazı kontrol etmesine izin veriyor musun?",
+                        "İzin ver", "Reddet");
+                    if (_connection?.State == HubConnectionState.Connected)
+                    {
+                        try { await _connection.InvokeAsync<bool>("RespondToControl", requestId, approved); }
+                        catch (Exception ex) { ControlStatusLabel.Text = "İzin yanıtlanamadı: " + ex.GetBaseException().Message; }
+                    }
+                });
+            });
+
+            _connection.On<bool>("ControlPermissionChanged", enabled => MainThread.BeginInvokeOnMainThread(() =>
+            {
+                _controlEnabled = enabled;
+                ControlStatusLabel.Text = enabled
+                    ? "Uzaktan kontrol izni açık. Canlı kontrol aktarımı bu sürümde henüz yok."
+                    : "Uzaktan kontrol izni kapalı.";
+                UpdateControls();
+            }));
 
             _connection.On("PairingEnded", () => MainThread.BeginInvokeOnMainThread(() =>
             {
-                _isPaired = false;
+                _isPaired = false; _isController = false; _controlEnabled = false;
                 PairingStatusLabel.Text = "Eşleştirme sona erdi.";
-                EndPairingButton.IsEnabled = false;
+                ControlStatusLabel.Text = "Kontrol izni kapatıldı.";
+                UpdateControls();
             }));
 
             _connection.Reconnecting += error =>
@@ -82,36 +104,31 @@ public partial class MainPage : ContentPage
                 MainThread.BeginInvokeOnMainThread(() =>
                 {
                     ConnectionStatusLabel.Text = "Bağlantı yenileniyor...";
-                    SetPairingControls(false);
+                    ResetPairingState(); SetPairingControls(false);
                 });
                 return Task.CompletedTask;
             };
-
             _connection.Reconnected += connectionId =>
             {
                 MainThread.BeginInvokeOnMainThread(() =>
-                    ConnectionStatusLabel.Text = "Sunucuya yeniden bağlandı. Güvenlik için yeni eşleştirme gerekir.");
-                _isPaired = false;
+                    ConnectionStatusLabel.Text = "Sunucuya yeniden bağlandı. Güvenlik için tekrar eşleştir.");
+                ResetPairingState();
                 return Task.CompletedTask;
             };
-
             _connection.Closed += error =>
             {
                 MainThread.BeginInvokeOnMainThread(() =>
                 {
                     ConnectionStatusLabel.Text = "Bağlantı kapandı.";
-                    ConnectButton.IsEnabled = true;
-                    DisconnectButton.IsEnabled = false;
-                    SetPairingControls(false);
+                    ConnectButton.IsEnabled = true; DisconnectButton.IsEnabled = false;
+                    ResetPairingState(); SetPairingControls(false);
                 });
-                _isPaired = false;
                 return Task.CompletedTask;
             };
 
             await _connection.StartAsync();
             var ping = await _connection.InvokeAsync<ServerPing>("Ping");
-            ConnectionStatusLabel.Text =
-                $"Bağlandı • {ping.Service} • {ping.ServerTimeUtc.ToLocalTime():HH:mm:ss}";
+            ConnectionStatusLabel.Text = $"Bağlandı • {ping.Service} • {ping.ServerTimeUtc.ToLocalTime():HH:mm:ss}";
             DisconnectButton.IsEnabled = true;
             SetPairingControls(true);
         }
@@ -119,13 +136,22 @@ public partial class MainPage : ContentPage
         {
             ConnectionStatusLabel.Text = $"Bağlantı başarısız: {ex.GetBaseException().Message}";
             await DisposeConnectionAsync();
-            DisconnectButton.IsEnabled = false;
-            SetPairingControls(false);
+            DisconnectButton.IsEnabled = false; SetPairingControls(false);
         }
-        finally
-        {
-            ConnectButton.IsEnabled = true;
-        }
+        finally { ConnectButton.IsEnabled = true; }
+    }
+
+    private void ResetPairingState()
+    {
+        _isPaired = false; _isController = false; _controlEnabled = false;
+        UpdateControls();
+    }
+
+    private void UpdateControls()
+    {
+        RequestControlButton.IsEnabled = _isPaired && _isController && !_controlEnabled;
+        DisableControlButton.IsEnabled = _isPaired && _controlEnabled;
+        EndPairingButton.IsEnabled = _isPaired;
     }
 
     private void SetPairingControls(bool enabled)
@@ -133,7 +159,7 @@ public partial class MainPage : ContentPage
         CreateCodeButton.IsEnabled = enabled && !_isPaired;
         RequestPairButton.IsEnabled = enabled && !_isPaired;
         PairCodeEntry.IsEnabled = enabled && !_isPaired;
-        EndPairingButton.IsEnabled = enabled && _isPaired;
+        UpdateControls();
     }
 
     private async void OnCreateCodeClicked(object sender, EventArgs e)
@@ -143,12 +169,9 @@ public partial class MainPage : ContentPage
         {
             var result = await _connection.InvokeAsync<PairingCodeResult>("CreatePairingCode");
             PairCodeLabel.Text = result.Code;
-            PairingStatusLabel.Text = "Kod 3 dakika geçerli. İsteği bu cihazdan onayla.";
+            PairingStatusLabel.Text = "Bu cihaz kontrol edilecek. Kodu kontrol edecek cihaza ver.";
         }
-        catch (Exception ex)
-        {
-            PairingStatusLabel.Text = ex.GetBaseException().Message;
-        }
+        catch (Exception ex) { PairingStatusLabel.Text = ex.GetBaseException().Message; }
     }
 
     private async void OnRequestPairClicked(object sender, EventArgs e)
@@ -156,14 +179,28 @@ public partial class MainPage : ContentPage
         if (_connection?.State != HubConnectionState.Connected) return;
         try
         {
-            var code = PairCodeEntry.Text?.Trim() ?? "";
-            var result = await _connection.InvokeAsync<PairingRequestResult>("RequestPairing", code);
+            var result = await _connection.InvokeAsync<PairingRequestResult>("RequestPairing", PairCodeEntry.Text?.Trim() ?? "");
             PairingStatusLabel.Text = result.Status;
         }
-        catch (Exception ex)
+        catch (Exception ex) { PairingStatusLabel.Text = ex.GetBaseException().Message; }
+    }
+
+    private async void OnRequestControlClicked(object sender, EventArgs e)
+    {
+        if (_connection?.State != HubConnectionState.Connected || !_isController) return;
+        try
         {
-            PairingStatusLabel.Text = ex.GetBaseException().Message;
+            var status = await _connection.InvokeAsync<string>("RequestControl");
+            ControlStatusLabel.Text = status;
         }
+        catch (Exception ex) { ControlStatusLabel.Text = ex.GetBaseException().Message; }
+    }
+
+    private async void OnDisableControlClicked(object sender, EventArgs e)
+    {
+        if (_connection?.State != HubConnectionState.Connected) return;
+        try { await _connection.InvokeAsync("DisableControl"); }
+        catch (Exception ex) { ControlStatusLabel.Text = ex.GetBaseException().Message; }
     }
 
     private async void OnEndPairingClicked(object sender, EventArgs e)
@@ -179,14 +216,13 @@ public partial class MainPage : ContentPage
         await DisposeConnectionAsync();
         ConnectionStatusLabel.Text = "Bağlantı kesildi.";
         ConnectButton.IsEnabled = true;
-        SetPairingControls(false);
+        ResetPairingState(); SetPairingControls(false);
     }
 
     private async Task DisposeConnectionAsync()
     {
         if (_connection is null) return;
-        var oldConnection = _connection;
-        _connection = null;
+        var oldConnection = _connection; _connection = null;
         try { await oldConnection.StopAsync(); }
         finally { await oldConnection.DisposeAsync(); }
     }
