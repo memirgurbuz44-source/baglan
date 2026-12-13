@@ -70,8 +70,7 @@ jobs:
           dotnet-version: 10.0.405
           cache: true
           cache-dependency-path: src/EmirRemote.App/EmirRemote.App.csproj
-      - name: Set up Java
-        uses: actions/setup-java@v4
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
@@ -79,8 +78,33 @@ jobs:
         run: |
           dotnet --info
           test "$(dotnet --version)" = "10.0.405"
+      - name: Cache Android workload packs
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.nuget/packages
+            /usr/share/dotnet/packs
+            /usr/share/dotnet/sdk-manifests
+          key: linux-dotnet-10.0.405-maui-android-v1-${{ hashFiles('global.json', 'src/EmirRemote.App/EmirRemote.App.csproj') }}
+          restore-keys: |
+            linux-dotnet-10.0.405-maui-android-v1-
       - name: Install MAUI Android workload
-        run: dotnet workload install maui-android --skip-manifest-update
+        env:
+          NUGET_ENHANCED_MAX_NETWORK_TRY_COUNT: 6
+          NUGET_ENHANCED_NETWORK_RETRY_DELAY_MILLISECONDS: 2000
+        run: |
+          for attempt in 1 2 3; do
+            echo "Android workload installation attempt $attempt/3"
+            if dotnet workload install maui-android --skip-manifest-update; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "Workload feed failed; waiting 30 seconds before retry."
+              sleep 30
+            fi
+          done
+          echo "Android workload installation failed after 3 attempts."
+          exit 1
       - name: Build Android APK
         run: dotnet publish src/EmirRemote.App/EmirRemote.App.csproj -f net10.0-android -c Release -p:AndroidPackageFormat=apk
       - name: Upload APK artifact
