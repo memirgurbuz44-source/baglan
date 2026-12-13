@@ -11,6 +11,7 @@ public sealed class SignalingHub : Hub
     private static readonly ConcurrentDictionary<string, string> PairTargets = new();
     private static readonly ConcurrentDictionary<string, ControlRequest> ControlRequests = new();
     private static readonly ConcurrentDictionary<string, string> ActiveControls = new();
+    private static readonly ConcurrentDictionary<string, InputRateBucket> InputRates = new();
 
     public Task<ServerPing> Ping() => Task.FromResult(new ServerPing(
         "Emir Remote Signaling", DateTimeOffset.UtcNow));
@@ -146,6 +147,94 @@ public sealed class SignalingHub : Hub
             ControlRequests.TryRemove(pending.Key, out _);
     }
 
+
+    // WebRTC signaling is relayed only between the two currently paired devices.
+    // The media stream itself should be peer-to-peer, not sent through this server.
+    public Task RelayRtcOffer(string sdp) => RelayRtcSignal("RtcOffer", sdp, 65536, controllerOnly: true);
+    public Task RelayRtcAnswer(string sdp) => RelayRtcSignal("RtcAnswer", sdp, 65536, controllerOnly: false);
+
+    public async Task RelayIceCandidate(string candidate, string? sdpMid, int? sdpMLineIndex)
+    {
+        if (string.IsNullOrWhiteSpace(candidate) || candidate.Length > 4096 ||
+            (sdpMid?.Length ?? 0) > 128 || (sdpMLineIndex is < 0 or > 64))
+            throw new HubException("ICE bilgisi geçersiz.");
+        var other = GetPairedPeer(Context.ConnectionId);
+        await Clients.Client(other).SendAsync("RtcIceCandidate", candidate, sdpMid, sdpMLineIndex);
+    }
+
+    private async Task RelayRtcSignal(string eventName, string sdp, int maxLength, bool controllerOnly)
+    {
+        if (string.IsNullOrWhiteSpace(sdp) || sdp.Length > maxLength)
+            throw new HubException("WebRTC sinyali geçersiz veya çok büyük.");
+        var other = GetPairedPeer(Context.ConnectionId);
+        if (controllerOnly && !PairTargets.ContainsKey(Context.ConnectionId))
+            throw new HubException("WebRTC bağlantısını yalnızca kodu giren cihaz başlatabilir.");
+        if (!controllerOnly && PairTargets.GetValueOrDefault(other) != Context.ConnectionId)
+            throw new HubException("WebRTC yanıtı yalnızca hedef cihazdan gelebilir.");
+        await Clients.Client(other).SendAsync(eventName, sdp);
+    }
+
+    // Remote input is accepted only while the target has explicitly approved control.
+    public async Task RelayPointer(double x, double y, string action, string? button = null)
+    {
+        var target = GetAuthorizedTarget();
+        if (double.IsNaN(x) || double.IsInfinity(x) || double.IsNaN(y) || double.IsInfinity(y) ||
+            x < 0 || x > 1 || y < 0 || y > 1 ||
+            action is not ("move" or "down" or "up" or "wheel") ||
+            (button is not null && button is not ("left" or "right" or "middle")))
+            throw new HubException("İşaretçi girdisi geçersiz.");
+        CheckInputRate();
+        await Clients.Client(target).SendAsync("RemotePointer", x, y, action, button);
+    }
+
+    public async Task RelayKey(string key, string action)
+    {
+        var target = GetAuthorizedTarget();
+        var allowedKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "A","B","C","D","E","F","G","H","I","J","K","L","M","N","O","P","Q","R","S","T","U","V","W","X","Y","Z",
+            "0","1","2","3","4","5","6","7","8","9","ENTER","ESCAPE","BACKSPACE","TAB","SPACE",
+            "ARROWUP","ARROWDOWN","ARROWLEFT","ARROWRIGHT","SHIFT","CTRL","ALT"
+        };
+        if (!allowedKeys.Contains(key) || action is not ("down" or "up"))
+            throw new HubException("Klavye girdisi izin verilen tuşlar arasında değil.");
+        CheckInputRate();
+        await Clients.Client(target).SendAsync("RemoteKey", key.ToUpperInvariant(), action);
+    }
+
+    private string GetPairedPeer(string connectionId)
+    {
+        if (!PairedDevices.TryGetValue(connectionId, out var peer) ||
+            !PairedDevices.TryGetValue(peer, out var reciprocal) || reciprocal != connectionId)
+            throw new HubException("Aktif cihaz eşleştirmesi bulunamadı.");
+        return peer;
+    }
+
+    private string GetAuthorizedTarget()
+    {
+        if (!PairTargets.TryGetValue(Context.ConnectionId, out var target) ||
+            !ActiveControls.TryGetValue(Context.ConnectionId, out var activeTarget) ||
+            activeTarget != target || PairedDevices.GetValueOrDefault(Context.ConnectionId) != target)
+            throw new HubException("Hedef cihaz uzaktan kontrol iznini vermedi.");
+        return target;
+    }
+
+    private void CheckInputRate()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var bucket = InputRates.GetOrAdd(Context.ConnectionId, _ => new InputRateBucket(now));
+        lock (bucket)
+        {
+            if ((now - bucket.WindowStart).TotalSeconds >= 1)
+            {
+                bucket.WindowStart = now;
+                bucket.Count = 0;
+            }
+            if (++bucket.Count > 120)
+                throw new HubException("Girdi hızı sınırı aşıldı.");
+        }
+    }
+
     public async Task EndPairing()
     {
         await DisableControl();
@@ -181,6 +270,10 @@ public sealed class SignalingHub : Hub
             PairedDevices.TryRemove(other, out _);
             PairTargets.TryRemove(Context.ConnectionId, out _);
             PairTargets.TryRemove(other, out _);
+            ActiveControls.TryRemove(Context.ConnectionId, out _);
+            ActiveControls.TryRemove(other, out _);
+            InputRates.TryRemove(Context.ConnectionId, out _);
+            InputRates.TryRemove(other, out _);
             await Clients.Client(other).SendAsync("PairingEnded");
         }
         await base.OnDisconnectedAsync(exception);
@@ -197,6 +290,7 @@ public sealed class SignalingHub : Hub
             ControlRequests.TryRemove(item.Key, out _);
     }
 
+    private sealed class InputRateBucket(DateTimeOffset now) { public DateTimeOffset WindowStart = now; public int Count; }
     private sealed record PairingCode(string OwnerConnectionId, DateTimeOffset ExpiresAtUtc);
     private sealed record PairingRequest(string RequestId, string TargetConnectionId,
         string RequesterConnectionId, DateTimeOffset ExpiresAtUtc);
