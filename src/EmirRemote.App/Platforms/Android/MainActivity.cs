@@ -24,6 +24,7 @@ public class MainActivity : MauiAppCompatActivity
     private static HandlerThread? _thread;
     private static long _lastFrame;
     public static event Action<string, int, int>? FrameAvailable;
+    public static event Action? ScreenCaptureStopped;
 
     public static bool OpenAccessibilitySettingsRequested()
     {
@@ -53,6 +54,7 @@ public class MainActivity : MauiAppCompatActivity
 
     public static void StopScreenCapture()
     {
+        var wasActive = _projection is not null;
         var display = _display;
         _display = null;
         try { display?.Release(); } catch { }
@@ -71,6 +73,7 @@ public class MainActivity : MauiAppCompatActivity
 
         var activity = Platform.CurrentActivity;
         if (activity is not null) ScreenCaptureForegroundService.Stop(activity);
+        if (wasActive) ScreenCaptureStopped?.Invoke();
     }
 
     protected override async void OnActivityResult(int requestCode, Result resultCode, Intent? data)
