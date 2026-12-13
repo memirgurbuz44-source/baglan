@@ -17,7 +17,7 @@ public sealed class RemoteAccessibilityService : AccessibilityService
 {
     private static RemoteAccessibilityService? _instance;
     private Path? _activePath;
-    private AccessibilityService.GestureDescription.StrokeDescription? _activeStroke;
+    private GestureDescription.StrokeDescription? _activeStroke;
 
     public static bool IsEnabled => _instance is not null;
 
@@ -41,7 +41,7 @@ public sealed class RemoteAccessibilityService : AccessibilityService
         {
             if (action == "down")
             {
-                service._activePath = new Path();
+                service._activePath = new Android.Graphics.Path();
                 service._activePath.MoveTo(x, y);
                 service._activeStroke = new GestureDescription.StrokeDescription(
                     service._activePath, 0, 60_000, true);
@@ -51,7 +51,7 @@ public sealed class RemoteAccessibilityService : AccessibilityService
 
             if (action == "move" && service._activeStroke is not null)
             {
-                var next = new Path();
+                var next = new Android.Graphics.Path();
                 next.MoveTo(x, y);
                 var continued = service._activeStroke.ContinueStroke(next, 0, 40, true);
                 service._activeStroke = continued;
@@ -61,7 +61,7 @@ public sealed class RemoteAccessibilityService : AccessibilityService
 
             if (action == "up" && service._activeStroke is not null)
             {
-                var end = new Path();
+                var end = new Android.Graphics.Path();
                 end.MoveTo(x, y);
                 var completed = service._activeStroke.ContinueStroke(end, 0, 1, false);
                 service._activeStroke = null;
@@ -72,7 +72,7 @@ public sealed class RemoteAccessibilityService : AccessibilityService
 
             if (action == "move")
             {
-                var tapPath = new Path();
+                var tapPath = new Android.Graphics.Path();
                 tapPath.MoveTo(x, y);
                 tapPath.LineTo(x + 1, y + 1);
                 var tap = new GestureDescription.Builder()
