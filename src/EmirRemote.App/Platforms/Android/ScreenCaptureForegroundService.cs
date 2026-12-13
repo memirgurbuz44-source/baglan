@@ -42,13 +42,13 @@ public sealed class ScreenCaptureForegroundService : Service
             ? new Notification.Builder(this, ChannelId)
                 .SetContentTitle("Emir Remote ekran paylaşıyor")
                 .SetContentText("Ekran paylaşımı etkin. Durdurmak için uygulamaya dön.")
-                .SetSmallIcon(Android.Resource.Drawable.IcMenuView)
+                .SetSmallIcon(global::Android.Resource.Drawable.IcMenuView)
                 .SetOngoing(true)
                 .Build()
             : new Notification.Builder(this)
                 .SetContentTitle("Emir Remote ekran paylaşıyor")
                 .SetContentText("Ekran paylaşımı etkin.")
-                .SetSmallIcon(Android.Resource.Drawable.IcMenuView)
+                .SetSmallIcon(global::Android.Resource.Drawable.IcMenuView)
                 .SetOngoing(true)
                 .Build();
         StartForeground(NotificationId, notification);
