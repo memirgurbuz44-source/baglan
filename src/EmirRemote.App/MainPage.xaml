@@ -4,8 +4,8 @@
              x:Class="EmirRemote.App.MainPage"
              BackgroundColor="{StaticResource PageBackground}"
              Title="Emir Remote">
-    <ScrollView>
-        <VerticalStackLayout Padding="24" Spacing="18">
+    <ScrollView BackgroundColor="#10141D">
+        <VerticalStackLayout Padding="24" Spacing="18" BackgroundColor="#10141D">
             <Label Text="EMIR REMOTE" FontSize="13" CharacterSpacing="3"
                    TextColor="{StaticResource Accent}" FontAttributes="Bold" />
             <Label Text="Diğer cihazını uzaktan yönet."
