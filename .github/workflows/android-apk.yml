@@ -62,7 +62,7 @@ jobs:
           retention-days: 14
 
   build-android:
-    runs-on: windows-latest
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -70,28 +70,17 @@ jobs:
           dotnet-version: 10.0.405
           cache: true
           cache-dependency-path: src/EmirRemote.App/EmirRemote.App.csproj
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
       - name: Verify .NET SDK
-        shell: pwsh
         run: |
           dotnet --info
-          if ((dotnet --version).Trim() -ne "10.0.405") { throw "Beklenen .NET 10.0.405 aktif degil." }
+          test "$(dotnet --version)" = "10.0.405"
       - name: Install MAUI Android workload
-        shell: pwsh
-        run: |
-          $installed = $false
-          for ($attempt = 1; $attempt -le 3; $attempt++) {
-            Write-Host "Android workload installation attempt $attempt/3"
-            dotnet workload install maui-android --skip-manifest-update
-            if ($LASTEXITCODE -eq 0) {
-              $installed = $true
-              break
-            }
-            if ($attempt -lt 3) {
-              Write-Host "Install failed; retrying without refreshing manifests."
-              Start-Sleep -Seconds 10
-            }
-          }
-          if (-not $installed) { throw "MAUI Android workload could not be installed after 3 attempts." }
+        run: dotnet workload install maui-android --skip-manifest-update
       - name: Build Android APK
         run: dotnet publish src/EmirRemote.App/EmirRemote.App.csproj -f net10.0-android -c Release -p:AndroidPackageFormat=apk
       - name: Upload APK artifact
