@@ -1,4 +1,4 @@
-name: Build Emir Remote Android APK
+name: Build Emir Remote
 
 on:
   workflow_dispatch:
@@ -7,32 +7,40 @@ on:
       - main
     paths:
       - "src/EmirRemote.App/**"
+      - "src/EmirRemote.Server/**"
       - ".github/workflows/android-apk.yml"
 
 permissions:
   contents: read
 
 jobs:
+  build-server:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Build signaling server
+        run: dotnet build src/EmirRemote.Server/EmirRemote.Server.csproj --configuration Release
+
   build-android:
     runs-on: windows-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
       - name: Set up .NET 10
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
-
       - name: Install MAUI Android workload
         run: dotnet workload install maui-android
-
       - name: Restore dependencies
         run: dotnet restore src/EmirRemote.App/EmirRemote.App.csproj -p:TargetFramework=net10.0-android
-
       - name: Build Android APK
         run: dotnet publish src/EmirRemote.App/EmirRemote.App.csproj -f net10.0-android -c Release -p:AndroidPackageFormat=apk
-
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
