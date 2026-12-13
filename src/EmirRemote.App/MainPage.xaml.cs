@@ -146,7 +146,11 @@ public partial class MainPage : ContentPage
                     ScreenFrameInfoLabel.Text = "Kontrol izni kapatıldı.";
                 }
 #if ANDROID
-                if (!enabled) Platforms.Android.MainActivity.StopScreenCapture();
+                if (!enabled)
+                {
+                    Platforms.Android.MainActivity.StopScreenCapture();
+                    Platforms.Android.RemoteAccessibilityService.CancelRemoteGesture();
+                }
 #endif
 #if WINDOWS
                 if (!enabled) Platforms.Windows.WindowsScreenCapture.Stop();
@@ -164,6 +168,7 @@ public partial class MainPage : ContentPage
                 _isPaired = false; _isController = false; _controlEnabled = false;
 #if ANDROID
                 Platforms.Android.MainActivity.StopScreenCapture();
+                Platforms.Android.RemoteAccessibilityService.CancelRemoteGesture();
 #endif
 #if WINDOWS
                 Platforms.Windows.WindowsScreenCapture.Stop();
