@@ -12,11 +12,11 @@ Android + Windows remote-assistance project. The device that enters the one-time
 - WebRTC offer/answer/ICE signaling relay for a future peer-to-peer media path.
 - Consent-gated pointer and limited keyboard input relay, with coordinate/key validation and a basic per-second rate limit.
 
-## Not implemented yet
-- Android now has a MediaProjection consent flow and an initial screen-frame capture path while the app is active. Frames are relayed through SignalR to the paired controller (limited to about 5 FPS); this is a prototype transport, not the low-latency WebRTC path.
-- Windows screen capture is not implemented yet.
-- Incoming pointer/key events are relayed by the server, but platform input execution is not connected yet.
-- Android background capture still needs a MediaProjection foreground service for modern Android versions; Android Accessibility input approval and Windows capture/input adapters remain to be implemented.
+## Current prototype limits
+- Android screen capture uses the system MediaProjection consent prompt and a visible foreground notification. Frames are relayed through SignalR at about 5 FPS; this is not the low-latency WebRTC media path.
+- Windows screen capture starts only after an in-app confirmation and remains visible in the app. It captures the primary display using GDI and sends JPEG frames through SignalR.
+- The controller can send pointer/touch gestures. Android targets require the user to manually enable the Emir Remote Accessibility service in Android Settings; Windows targets use the native mouse input adapter.
+- Limited keyboard text relay is supported for Windows targets only. Android arbitrary keyboard injection is not implemented.
 - The current in-memory pairing state is intended for a single server instance and is not production-grade authentication.
 
 Do not treat this build as a working remote desktop yet. The target device must always explicitly approve control, show a visible active-session indicator, and provide a clear stop control. Android screen capture must use the system MediaProjection consent prompt; Android touch control requires the user to explicitly enable an Accessibility service in Android Settings. Windows capture/control must be visible to the local user.
