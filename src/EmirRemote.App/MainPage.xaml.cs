@@ -15,6 +15,8 @@ public partial class MainPage : ContentPage
     public MainPage()
     {
         InitializeComponent();
+        BackgroundColor = Color.FromArgb("#10141D");
+        if (Content is ScrollView rootScroll) rootScroll.BackgroundColor = Color.FromArgb("#10141D");
         RemoteInputSurface.Drawable = new TransparentInputDrawable();
 #if ANDROID
         Platforms.Android.MainActivity.FrameAvailable += OnAndroidFrameAvailable;
