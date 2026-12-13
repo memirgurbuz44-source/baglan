@@ -85,8 +85,16 @@
                     <Button x:Name="ScreenShareConsentButton" Text="Android ekran paylaşım izni ver"
                             IsEnabled="False" Clicked="OnScreenShareConsentClicked"
                             BackgroundColor="#293447" TextColor="White" CornerRadius="12" />
-                    <Image x:Name="RemoteScreenImage" Aspect="AspectFit" HeightRequest="300"
-                           BackgroundColor="#080B10" />
+                    <Grid HeightRequest="300" BackgroundColor="#080B10">
+                        <Image x:Name="RemoteScreenImage" Aspect="AspectFit" />
+                        <GraphicsView x:Name="RemoteInputSurface" BackgroundColor="Transparent"
+                                      StartInteraction="OnRemotePointerStart"
+                                      DragInteraction="OnRemotePointerMove"
+                                      EndInteraction="OnRemotePointerEnd" />
+                    </Grid>
+                    <Button x:Name="EnableAndroidControlButton" Text="Android dokunma iznini Ayarlar'dan aç"
+                            Clicked="OnEnableAndroidControlClicked"
+                            BackgroundColor="#293447" TextColor="White" CornerRadius="12" />
                     <Button x:Name="StopScreenShareButton" Text="Ekran paylaşımını durdur"
                             Clicked="OnStopScreenShareClicked"
                             BackgroundColor="#7A3038" TextColor="White" CornerRadius="12" />
