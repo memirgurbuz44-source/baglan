@@ -38,7 +38,7 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.405
-          install-dir: 'C:\dotnet10'
+          dotnet-install-dir: 'C:\dotnet10'
           cache: true
           cache-dependency-path: src/EmirRemote.App/EmirRemote.App.csproj
       - name: Verify isolated .NET SDK
@@ -75,7 +75,7 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.405
-          install-dir: 'C:\dotnet10'
+          dotnet-install-dir: 'C:\dotnet10'
           cache: true
           cache-dependency-path: src/EmirRemote.App/EmirRemote.App.csproj
       - name: Verify isolated .NET SDK
