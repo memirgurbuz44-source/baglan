@@ -14,8 +14,9 @@ internal static class WindowsScreenCapture
     public static void Start(Func<string, int, int, Task> sendFrame)
     {
         Stop();
-        _captureCts = new CancellationTokenSource();
-        _ = Task.Run(() => CaptureLoopAsync(sendFrame, _captureCts.Token));
+        var cts = new CancellationTokenSource();
+        _captureCts = cts;
+        _ = Task.Run(() => CaptureLoopAsync(sendFrame, cts.Token));
     }
 
     public static void Stop()
@@ -34,7 +35,7 @@ internal static class WindowsScreenCapture
             {
                 var screenWidth = Math.Max(1, GetSystemMetrics(0));
                 var screenHeight = Math.Max(1, GetSystemMetrics(1));
-                var width = Math.Min(screenWidth, 1920);
+                var width = Math.Min(screenWidth, 1280);
                 var height = Math.Max(1, (int)Math.Round(screenHeight * (width / (double)screenWidth)));
                 using var fullBitmap = new Bitmap(screenWidth, screenHeight, PixelFormat.Format24bppRgb);
                 using (var graphics = Graphics.FromImage(fullBitmap))
