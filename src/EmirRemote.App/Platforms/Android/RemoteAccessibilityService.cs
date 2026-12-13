@@ -78,7 +78,7 @@ public sealed class RemoteAccessibilityService : AccessibilityService
         }
         catch (Exception ex)
         {
-            Android.Util.Log.Warn("EmirRemote", "Accessibility gesture failed: " + ex.Message);
+            global::Android.Util.Log.Warn("EmirRemote", "Accessibility gesture failed: " + ex.Message);
         }
         return false;
     }
