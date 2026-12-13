@@ -422,6 +422,9 @@ public partial class MainPage : ContentPage
 #if ANDROID
         Platforms.Android.MainActivity.StopScreenCapture();
 #endif
+#if WINDOWS
+        Platforms.Windows.WindowsScreenCapture.Stop();
+#endif
         await DisposeConnectionAsync();
         base.OnDisappearing();
     }
