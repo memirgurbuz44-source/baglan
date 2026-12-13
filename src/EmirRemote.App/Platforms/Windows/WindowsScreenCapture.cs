@@ -15,7 +15,7 @@ internal static class WindowsScreenCapture
     {
         Stop();
         _captureCts = new CancellationTokenSource();
-        _ = CaptureLoopAsync(sendFrame, _captureCts.Token);
+        _ = Task.Run(() => CaptureLoopAsync(sendFrame, _captureCts.Token));
     }
 
     public static void Stop()
