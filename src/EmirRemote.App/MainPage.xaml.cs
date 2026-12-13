@@ -136,7 +136,9 @@ public partial class MainPage : ContentPage
                 if (!enabled) Platforms.Windows.WindowsScreenCapture.Stop();
 #endif
                 ControlStatusLabel.Text = enabled
-                    ? "Uzaktan kontrol izni açık. Ekrana dokunarak kontrol edebilirsin."
+                    ? (_isController
+                        ? "Kontrol izni açık. Görüntüye dokunarak hedef cihazı yönetebilirsin."
+                        : "Bu cihaz uzaktan kontrol ediliyor. İzni istediğin an kapatabilirsin.")
                     : "Uzaktan kontrol izni kapalı.";
                 UpdateControls();
             }));
@@ -220,10 +222,11 @@ public partial class MainPage : ContentPage
         RequestControlButton.IsEnabled = _isPaired && _isController && !_controlEnabled;
         DisableControlButton.IsEnabled = _isPaired && _controlEnabled;
         EndPairingButton.IsEnabled = _isPaired;
+        StopScreenShareButton.IsEnabled = _isPaired && _controlEnabled;
         RemoteKeyboardEntry.IsEnabled = _isPaired && _isController && _controlEnabled;
         RemoteInputSurface.IsEnabled = _isPaired && _isController && _controlEnabled;
 #if ANDROID
-        ScreenShareConsentButton.IsEnabled = _isPaired && !_isController;
+        ScreenShareConsentButton.IsEnabled = _isPaired && !_isController && _controlEnabled;
         EnableAndroidControlButton.IsVisible = true;
         EnableAndroidControlButton.IsEnabled = _isPaired && !_isController && _controlEnabled;
 #elif WINDOWS
