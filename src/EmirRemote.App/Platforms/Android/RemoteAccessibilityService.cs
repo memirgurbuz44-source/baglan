@@ -1,9 +1,9 @@
 using Android.AccessibilityServices;
 using Android.App;
 using Android.Content;
-using Android.Graphics;
 using Android.OS;
 using Android.Views.Accessibility;
+using AGraphics = global::Android.Graphics;
 
 namespace EmirRemote.App.Platforms.Android;
 
@@ -14,7 +14,7 @@ namespace EmirRemote.App.Platforms.Android;
 public sealed class RemoteAccessibilityService : AccessibilityService
 {
     private static RemoteAccessibilityService? _instance;
-    private Android.Graphics.Path? _activePath;
+    private AGraphics.Path? _activePath;
     private GestureDescription.StrokeDescription? _activeStroke;
     private float _lastX;
     private float _lastY;
@@ -41,7 +41,7 @@ public sealed class RemoteAccessibilityService : AccessibilityService
         {
             if (action == "down")
             {
-                service._activePath = new Android.Graphics.Path();
+                service._activePath = new AGraphics.Path();
                 service._activePath.MoveTo(x, y);
                 service._lastX = x;
                 service._lastY = y;
@@ -53,7 +53,7 @@ public sealed class RemoteAccessibilityService : AccessibilityService
 
             if (action == "move" && service._activeStroke is not null)
             {
-                var next = new Android.Graphics.Path();
+                var next = new AGraphics.Path();
                 next.MoveTo(service._lastX, service._lastY);
                 next.LineTo(x, y);
                 var continued = service._activeStroke.ContinueStroke(next, 0, 40, true);
@@ -66,7 +66,7 @@ public sealed class RemoteAccessibilityService : AccessibilityService
 
             if (action == "up" && service._activeStroke is not null)
             {
-                var end = new Android.Graphics.Path();
+                var end = new AGraphics.Path();
                 end.MoveTo(service._lastX, service._lastY);
                 end.LineTo(x, y);
                 var completed = service._activeStroke.ContinueStroke(end, 0, 1, false);
@@ -75,7 +75,6 @@ public sealed class RemoteAccessibilityService : AccessibilityService
                 return service.DispatchGesture(
                     new GestureDescription.Builder().AddStroke(completed).Build(), null, null);
             }
-
         }
         catch (Exception ex)
         {
@@ -90,7 +89,7 @@ public sealed class RemoteAccessibilityService : AccessibilityService
         if (service?._activeStroke is null) return;
         try
         {
-            var end = new Android.Graphics.Path();
+            var end = new AGraphics.Path();
             end.MoveTo(service._lastX, service._lastY);
             var completed = service._activeStroke.ContinueStroke(end, 0, 1, false);
             service.DispatchGesture(new GestureDescription.Builder().AddStroke(completed).Build(), null, null);
@@ -100,14 +99,14 @@ public sealed class RemoteAccessibilityService : AccessibilityService
         service._activePath = null;
     }
 
-    protected override void OnAccessibilityEvent(AccessibilityEvent? e) { }
+    public override void OnAccessibilityEvent(AccessibilityEvent? e) { }
     public override void OnInterrupt()
     {
         _activeStroke = null;
         _activePath = null;
     }
 
-    protected override void OnDestroy()
+    public override void OnDestroy()
     {
         if (ReferenceEquals(_instance, this)) _instance = null;
         base.OnDestroy();
