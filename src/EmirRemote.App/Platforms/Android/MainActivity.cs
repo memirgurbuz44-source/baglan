@@ -6,9 +6,9 @@ using Android.Hardware.Display;
 using Android.Media;
 using Android.Media.Projection;
 using Android.OS;
-using Android.Util;
 using Microsoft.Maui.ApplicationModel;
 using System.Diagnostics;
+using MediaImage = global::Android.Media.Image;
 
 namespace EmirRemote.App.Platforms.Android;
 
@@ -33,12 +33,12 @@ public class MainActivity : MauiAppCompatActivity
         if (activity is null) return false;
         try
         {
-            activity.StartActivity(new Intent(Android.Provider.Settings.ActionAccessibilitySettings));
+            activity.StartActivity(new Intent(global::Android.Provider.Settings.ActionAccessibilitySettings));
             return true;
         }
         catch (Exception ex)
         {
-            Log.Warn("EmirRemote", "Could not open accessibility settings: " + ex.Message);
+            global::Android.Util.Log.Warn("EmirRemote", "Could not open accessibility settings: " + ex.Message);
             return false;
         }
     }
@@ -94,7 +94,7 @@ public class MainActivity : MauiAppCompatActivity
         }
         catch (Exception ex)
         {
-            Log.Error("EmirRemote", "Capture start failed: " + ex);
+            global::Android.Util.Log.Error("EmirRemote", "Capture start failed: " + ex);
             StopScreenCapture();
             _result?.TrySetResult(false);
         }
@@ -113,14 +113,14 @@ public class MainActivity : MauiAppCompatActivity
         var metrics = Resources?.DisplayMetrics ?? throw new InvalidOperationException("Display metrics missing.");
         var width = Math.Max(1, metrics.WidthPixels);
         var height = Math.Max(1, metrics.HeightPixels);
-        _reader = ImageReader.NewInstance(width, height, ImageFormatType.Rgba8888, 2);
+        _reader = ImageReader.NewInstance(width, height, (ImageFormatType)1, 2);
         _thread = new HandlerThread("EmirRemoteCapture");
         _thread.Start();
         var handler = new Handler(_thread.Looper);
         _reader.SetOnImageAvailableListener(new FrameListener(), handler);
         _projection.RegisterCallback(new ProjectionCallback(), handler);
         _display = _projection.CreateVirtualDisplay("EmirRemote", width, height, metrics.DensityDpi,
-            DisplayFlags.AutoMirror, _reader.Surface, null, handler)
+            global::Android.Views.DisplayFlags.AutoMirror, _reader.Surface, null, handler)
             ?? throw new InvalidOperationException("Virtual display creation failed.");
     }
 
@@ -134,7 +134,7 @@ public class MainActivity : MauiAppCompatActivity
         public void OnImageAvailable(ImageReader? reader)
         {
             if (reader is null) return;
-            Image? image = null;
+            MediaImage? image = null;
             Bitmap? bitmap = null;
             Bitmap? crop = null;
             Bitmap? scaled = null;
@@ -163,7 +163,7 @@ public class MainActivity : MauiAppCompatActivity
                 output.Compress(Bitmap.CompressFormat.Jpeg!, 55, stream);
                 FrameAvailable?.Invoke(Convert.ToBase64String(stream.ToArray()), output.Width, output.Height);
             }
-            catch (Exception ex) { Log.Warn("EmirRemote", "Frame error: " + ex.Message); }
+            catch (Exception ex) { global::Android.Util.Log.Warn("EmirRemote", "Frame error: " + ex.Message); }
             finally
             {
                 image?.Close();
