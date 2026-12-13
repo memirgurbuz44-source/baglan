@@ -17,6 +17,7 @@ public partial class MainPage : ContentPage
         InitializeComponent();
 #if ANDROID
         Platforms.Android.MainActivity.FrameAvailable += OnAndroidFrameAvailable;
+        Platforms.Android.MainActivity.ScreenCaptureStopped += OnAndroidScreenCaptureStopped;
 #endif
 #if ANDROID
         PlatformLabel.Text = "Android cihaz / tablet";
@@ -382,10 +383,12 @@ public partial class MainPage : ContentPage
 #if WINDOWS
             Platforms.Windows.WindowsScreenCapture.Stop();
 #endif
+#if WINDOWS
             if (_connection?.State == HubConnectionState.Connected && _isPaired && !_isController)
             {
                 try { await _connection.InvokeAsync("NotifyScreenShareStopped"); } catch { }
             }
+#endif
             ScreenShareStatusLabel.Text = "Ekran paylaşımı durduruldu.";
         }
         ScreenFrameInfoLabel.Text = "Canlı görüntü durduruldu.";
@@ -413,6 +416,15 @@ public partial class MainPage : ContentPage
 #endif
 
 #if ANDROID
+    private async void OnAndroidScreenCaptureStopped()
+    {
+        var connection = _connection;
+        if (_isPaired && !_isController && connection?.State == HubConnectionState.Connected)
+        {
+            try { await connection.InvokeAsync("NotifyScreenShareStopped"); } catch { }
+        }
+    }
+
     private async void OnAndroidFrameAvailable(string jpegBase64, int width, int height)
     {
         var connection = _connection;
