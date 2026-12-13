@@ -14,7 +14,7 @@ public static class Program
             var context = new DispatcherQueueSynchronizationContext(
                 DispatcherQueue.GetForCurrentThread());
             SynchronizationContext.SetSynchronizationContext(context);
-            _ = new MauiWinUIApplication();
+            _ = new global::EmirRemote.App.WinUI.App();
         });
     }
 }
