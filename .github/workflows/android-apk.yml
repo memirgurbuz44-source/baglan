@@ -42,7 +42,7 @@ jobs:
         shell: pwsh
         run: |
           dotnet --info
-          if ((dotnet --version).Trim() -ne "10.0.100") { throw "Beklenen .NET 10.0.100 aktif degil." }
+          if ((dotnet --version).Trim() -notmatch '^10\.0\.\d+$') { throw ".NET 10 SDK aktif degil." }
       - name: Install MAUI Windows workload
         run: dotnet workload install maui-windows
       - name: Publish Windows EXE
@@ -81,7 +81,7 @@ jobs:
         shell: pwsh
         run: |
           dotnet --info
-          if ((dotnet --version).Trim() -ne "10.0.100") { throw "Beklenen .NET 10.0.100 aktif degil." }
+          if ((dotnet --version).Trim() -notmatch '^10\.0\.\d+$') { throw ".NET 10 SDK aktif degil." }
       - name: Cache Android workload packs
         uses: actions/cache@v4
         with:
