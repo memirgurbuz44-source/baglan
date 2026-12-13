@@ -343,7 +343,7 @@ public partial class MainPage : ContentPage
     {
         if (!_isController || !_controlEnabled || _connection?.State != HubConnectionState.Connected)
             return;
-        if (e.Touches is null || e.Touches.Count == 0 || RemoteInputSurface.Width <= 0 || RemoteInputSurface.Height <= 0)
+        if (e.Touches is null || e.Touches.Length == 0 || RemoteInputSurface.Width <= 0 || RemoteInputSurface.Height <= 0)
             return;
         var point = e.Touches[0];
         var viewWidth = RemoteInputSurface.Width;
