@@ -13,8 +13,8 @@ Android + Windows remote-assistance project. The device that enters the one-time
 - Consent-gated pointer and limited keyboard input relay, with coordinate/key validation and a basic per-second rate limit.
 
 ## Current prototype limits
-- Android screen capture uses the system MediaProjection consent prompt and a visible foreground notification. Frames are relayed through SignalR at about 5 FPS; this is not the low-latency WebRTC media path.
-- Windows screen capture starts only after an in-app confirmation and remains visible in the app. It captures the primary display using GDI and sends JPEG frames through SignalR.
+- Android screen capture uses the system MediaProjection consent prompt and a visible foreground notification. Capture is configured for a 60 FPS target (16 ms frame interval), but actual delivered FPS depends on device encoding speed, network, SignalR and controller rendering. SignalR/Base64 JPEG is a prototype transport; stable 60 FPS requires peer-to-peer WebRTC.
+- Windows screen capture starts only after an in-app confirmation and remains visible in the app. It captures the primary display using GDI with a 16 ms target interval and sends JPEG frames through SignalR.
 - The controller can send pointer/touch gestures. Android targets require the user to manually enable the Emir Remote Accessibility service in Android Settings; Windows targets use the native mouse input adapter.
 - Limited keyboard text relay is supported for Windows targets only. Android arbitrary keyboard injection is not implemented.
 - The current in-memory pairing state is intended for a single server instance and is not production-grade authentication.
