@@ -15,6 +15,7 @@ public partial class MainPage : ContentPage
     public MainPage()
     {
         InitializeComponent();
+        RemoteInputSurface.Drawable = new TransparentInputDrawable();
 #if ANDROID
         Platforms.Android.MainActivity.FrameAvailable += OnAndroidFrameAvailable;
         Platforms.Android.MainActivity.ScreenCaptureStopped += OnAndroidScreenCaptureStopped;
@@ -534,6 +535,11 @@ public partial class MainPage : ContentPage
 #endif
         await DisposeConnectionAsync();
         base.OnDisappearing();
+    }
+
+    private sealed class TransparentInputDrawable : IDrawable
+    {
+        public void Draw(ICanvas canvas, RectF dirtyRect) { }
     }
 
     private sealed record ServerPing(string Service, DateTimeOffset ServerTimeUtc);
