@@ -38,23 +38,23 @@ jobs:
       - name: Install MAUI Windows workload
         run: dotnet workload install maui-windows
       - name: Publish unpackaged Windows app
-        run: dotnet publish src/EmirRemote.App/EmirRemote.App.csproj -f net10.0-windows10.0.19041.0 -c Release -r win10-x64 -p:WindowsPackageType=None
+        run: dotnet publish src/EmirRemote.App/EmirRemote.App.csproj -f net10.0-windows10.0.19041.0 -c Release -r win-x64 -p:TargetFrameworks=net10.0-windows10.0.19041.0 -p:WindowsPackageType=None
       - name: Upload Windows app files
         uses: actions/upload-artifact@v4
         with:
           name: Emir-Remote-Windows-x64
-          path: src/EmirRemote.App/bin/Release/net10.0-windows10.0.19041.0/win10-x64/publish/**
+          path: src/EmirRemote.App/bin/Release/net10.0-windows10.0.19041.0/win-x64/publish/**
           if-no-files-found: error
           retention-days: 14
       - name: Install WiX Toolset
         shell: pwsh
         run: |
           choco install wixtoolset -y --no-progress
-          "$env:ProgramFiles(x86)\WiX Toolset v3.14\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          "$env:ProgramFiles(x86)\\WiX Toolset v3.14\\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
       - name: Create MSI installer
         shell: pwsh
         run: |
-          $publishDir = (Resolve-Path "src/EmirRemote.App/bin/Release/net10.0-windows10.0.19041.0/win10-x64/publish").Path
+          $publishDir = (Resolve-Path "src/EmirRemote.App/bin/Release/net10.0-windows10.0.19041.0/win-x64/publish").Path
           @'
           <?xml version="1.0" encoding="UTF-8"?>
           <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
