@@ -53,16 +53,24 @@ public class MainActivity : MauiAppCompatActivity
 
     public static void StopScreenCapture()
     {
-        try { _display?.Release(); } catch { }
+        var display = _display;
         _display = null;
-        try { _reader?.Close(); } catch { }
+        try { display?.Release(); } catch { }
+
+        var reader = _reader;
         _reader = null;
-        try { _projection?.Stop(); } catch { }
+        try { reader?.Close(); } catch { }
+
+        var projection = _projection;
         _projection = null;
+        try { projection?.Stop(); } catch { }
+
+        var thread = _thread;
+        _thread = null;
+        try { thread?.QuitSafely(); } catch { }
+
         var activity = Platform.CurrentActivity;
         if (activity is not null) ScreenCaptureForegroundService.Stop(activity);
-        try { _thread?.QuitSafely(); } catch { }
-        _thread = null;
     }
 
     protected override async void OnActivityResult(int requestCode, Result resultCode, Intent? data)
