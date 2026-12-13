@@ -117,6 +117,9 @@ public partial class MainPage : ContentPage
             _connection.On("PairingEnded", () => MainThread.BeginInvokeOnMainThread(() =>
             {
                 _isPaired = false; _isController = false; _controlEnabled = false;
+#if ANDROID
+                Platforms.Android.MainActivity.StopScreenCapture();
+#endif
                 PairingStatusLabel.Text = "Eşleştirme sona erdi.";
                 ControlStatusLabel.Text = "Kontrol izni kapatıldı.";
                 UpdateControls();
@@ -255,7 +258,7 @@ public partial class MainPage : ContentPage
         }
         var accepted = await Platforms.Android.MainActivity.RequestScreenCaptureAsync();
         ScreenShareStatusLabel.Text = accepted
-            ? "Android ekran paylaşım izni verildi. Görüntü aktarımı henüz bağlanmadı."
+            ? "Ekran yakalama başladı. Paylaşım, kontrol izni açıkken sürer."
             : "Ekran paylaşım izni verilmedi; paylaşım başlamadı.";
 #else
         await DisplayAlert("Bilgi", "Windows ekran seçme izni entegrasyonu henüz eklenmedi.", "Tamam");
@@ -279,6 +282,9 @@ public partial class MainPage : ContentPage
     private async void OnDisconnectClicked(object sender, EventArgs e)
     {
         DisconnectButton.IsEnabled = false;
+#if ANDROID
+        Platforms.Android.MainActivity.StopScreenCapture();
+#endif
         await DisposeConnectionAsync();
         ConnectionStatusLabel.Text = "Bağlantı kesildi.";
         ConnectButton.IsEnabled = true;
@@ -295,6 +301,9 @@ public partial class MainPage : ContentPage
 
     protected override async void OnDisappearing()
     {
+#if ANDROID
+        Platforms.Android.MainActivity.StopScreenCapture();
+#endif
         await DisposeConnectionAsync();
         base.OnDisappearing();
     }
