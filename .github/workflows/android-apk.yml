@@ -62,7 +62,7 @@ jobs:
           retention-days: 14
 
   build-android:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -75,17 +75,18 @@ jobs:
           distribution: temurin
           java-version: "17"
       - name: Verify .NET SDK
+        shell: pwsh
         run: |
           dotnet --info
-          test "$(dotnet --version)" = "10.0.405"
+          if ((dotnet --version).Trim() -ne "10.0.405") { throw "Beklenen .NET 10.0.405 aktif degil." }
       - name: Cache Android workload packs
         uses: actions/cache@v4
         with:
           path: |
             ~/.nuget/packages
-            /usr/share/dotnet/packs
-            /usr/share/dotnet/sdk-manifests
-          key: linux-dotnet-10.0.405-maui-android-v1-${{ hashFiles('global.json', 'src/EmirRemote.App/EmirRemote.App.csproj') }}
+            C:\\Program Files\\dotnet\\packs
+            C:\\Program Files\\dotnet\\sdk-manifests
+          key: windows-dotnet-10.0.405-maui-android-v1-${{ hashFiles('global.json', 'src/EmirRemote.App/EmirRemote.App.csproj') }}
           restore-keys: |
             linux-dotnet-10.0.405-maui-android-v1-
       - name: Install MAUI Android workload from official NuGet source
@@ -96,6 +97,7 @@ jobs:
           dotnet nuget list source
           dotnet workload install maui-android --skip-manifest-update --source https://pkgs.dev.azure.com/dnceng/public/_packaging/dotnet-public/nuget/v3/index.json --source https://api.nuget.org/v3/index.json --verbosity detailed
       - name: Build Android APK
+        shell: pwsh
         run: dotnet publish src/EmirRemote.App/EmirRemote.App.csproj -f net10.0-android -c Release -p:TargetFrameworks=net10.0-android -p:AndroidPackageFormat=apk -p:RunAOTCompilation=false -p:AndroidEnableProfiledAot=false -p:PublishAot=false --source https://pkgs.dev.azure.com/dnceng/public/_packaging/dotnet-public/nuget/v3/index.json --source https://api.nuget.org/v3/index.json
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
