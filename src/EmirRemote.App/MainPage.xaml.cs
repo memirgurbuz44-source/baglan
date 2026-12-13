@@ -278,7 +278,7 @@ public partial class MainPage : ContentPage
         if (!_isController || !_controlEnabled || _connection?.State != HubConnectionState.Connected)
             return;
         var text = RemoteKeyboardEntry.Text ?? string.Empty;
-        foreach (var ch in text)
+        foreach (var ch in text.Take(40))
         {
             var key = char.ToUpperInvariant(ch).ToString();
             if (!(key.Length == 1 && (key[0] is >= 'A' and <= 'Z' or >= '0' and <= '9')) && ch != ' ')
@@ -333,13 +333,22 @@ public partial class MainPage : ContentPage
 
     private async void OnStopScreenShareClicked(object sender, EventArgs e)
     {
+        if (_isController && _connection?.State == HubConnectionState.Connected)
+        {
+            try { await _connection.InvokeAsync("DisableControl"); }
+            catch (Exception ex) { ControlStatusLabel.Text = ex.GetBaseException().Message; }
+            ScreenShareStatusLabel.Text = "Kontrol ve ekran paylaşımı izni kapatıldı.";
+        }
+        else
+        {
 #if ANDROID
-        Platforms.Android.MainActivity.StopScreenCapture();
+            Platforms.Android.MainActivity.StopScreenCapture();
 #endif
 #if WINDOWS
-        Platforms.Windows.WindowsScreenCapture.Stop();
+            Platforms.Windows.WindowsScreenCapture.Stop();
 #endif
-        ScreenShareStatusLabel.Text = "Ekran paylaşımı durduruldu.";
+            ScreenShareStatusLabel.Text = "Ekran paylaşımı durduruldu.";
+        }
         ScreenFrameInfoLabel.Text = "Canlı görüntü durduruldu.";
         RemoteScreenImage.Source = null;
     }
