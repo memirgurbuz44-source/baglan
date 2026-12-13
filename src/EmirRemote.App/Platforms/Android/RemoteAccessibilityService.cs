@@ -11,8 +11,6 @@ namespace EmirRemote.App.Platforms.Android;
     Label = "Emir Remote kontrol hizmeti",
     Permission = "android.permission.BIND_ACCESSIBILITY_SERVICE",
     Exported = true)]
-[IntentFilter(new[] { "android.accessibilityservice.AccessibilityService" })]
-[MetaData("android.accessibilityservice", Resource = "@xml/emir_remote_accessibility")]
 public sealed class RemoteAccessibilityService : AccessibilityService
 {
     private static RemoteAccessibilityService? _instance;
