@@ -16,7 +16,7 @@ namespace EmirRemote.App.Platforms.Android;
 public sealed class RemoteAccessibilityService : AccessibilityService
 {
     private static RemoteAccessibilityService? _instance;
-    private Path? _activePath;
+    private Android.Graphics.Path? _activePath;
     private GestureDescription.StrokeDescription? _activeStroke;
 
     public static bool IsEnabled => _instance is not null;
