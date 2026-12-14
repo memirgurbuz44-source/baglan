@@ -4,11 +4,11 @@
              x:Class="EmirRemote.App.App">
     <Application.Resources>
         <ResourceDictionary>
-            <Color x:Key="PageBackground">#10141D</Color>
-            <Color x:Key="PanelBackground">#1B2230</Color>
-            <Color x:Key="Accent">#56D6A2</Color>
-            <Color x:Key="PrimaryText">#F4F7FB</Color>
-            <Color x:Key="SecondaryText">#AAB5C5</Color>
+            <Color x:Key="PageBackground">#0B1220</Color>
+            <Color x:Key="PanelBackground">#142035</Color>
+            <Color x:Key="Accent">#45D6A3</Color>
+            <Color x:Key="PrimaryText">#F5F7FB</Color>
+            <Color x:Key="SecondaryText">#AAB8CC</Color>
         </ResourceDictionary>
     </Application.Resources>
 </Application>
