@@ -1,550 +1,224 @@
 using Microsoft.AspNetCore.SignalR.Client;
+using Microsoft.Maui.ApplicationModel;
+using Microsoft.Maui.Controls;
 using Microsoft.Maui.Graphics;
 
 namespace EmirRemote.App;
 
 public partial class MainPage : ContentPage
 {
-    private HubConnection? _connection;
-    private bool _isPaired;
-    private bool _isController;
-    private bool _controlEnabled;
-    private int _remoteScreenWidth;
-    private int _remoteScreenHeight;
+    private const string DefaultServer = "https://emir-remote-server.onrender.com";
+    private HubConnection? _hub;
+    private readonly Entry _serverEntry;
+    private readonly Label _status;
+    private readonly Label _detail;
+    private readonly Button _connect;
+    private readonly Button _disconnect;
+    private readonly ActivityIndicator _spinner;
 
     public MainPage()
     {
         InitializeComponent();
-        BackgroundColor = Color.FromArgb("#10141D");
-        if (Content is ScrollView rootScroll) rootScroll.BackgroundColor = Color.FromArgb("#10141D");
-        RemoteInputSurface.Drawable = new TransparentInputDrawable();
-#if ANDROID
-        Platforms.Android.MainActivity.FrameAvailable += OnAndroidFrameAvailable;
-        Platforms.Android.MainActivity.ScreenCaptureStopped += OnAndroidScreenCaptureStopped;
-#endif
-#if ANDROID
-        PlatformLabel.Text = "Android cihaz / tablet";
-#elif WINDOWS
-        PlatformLabel.Text = "Windows bilgisayar";
-#else
-        PlatformLabel.Text = DeviceInfo.Platform.ToString();
-#endif
+        Title = "Emir Remote";
+        BackgroundColor = Color.FromArgb("#0B1220");
+
+        _serverEntry = new Entry
+        {
+            Text = DefaultServer,
+            Placeholder = "Sunucu adresi",
+            Keyboard = Keyboard.Url,
+            TextColor = Colors.White,
+            PlaceholderColor = Color.FromArgb("#8190A5"),
+            BackgroundColor = Color.FromArgb("#172338")
+        };
+
+        _status = new Label
+        {
+            Text = "Bağlantı kurulmadı",
+            TextColor = Color.FromArgb("#F5C76B"),
+            FontSize = 17,
+            FontAttributes = FontAttributes.Bold
+        };
+        _detail = new Label
+        {
+            Text = "Render sunucusuna bağlanmak için aşağıdaki düğmeye dokun.",
+            TextColor = Color.FromArgb("#AAB8CC"),
+            FontSize = 13
+        };
+        _spinner = new ActivityIndicator { IsVisible = false, IsRunning = false, Color = Color.FromArgb("#45D6A3") };
+
+        _connect = new Button
+        {
+            Text = "SUNUCUYA BAĞLAN",
+            BackgroundColor = Color.FromArgb("#45D6A3"),
+            TextColor = Color.FromArgb("#07130F"),
+            FontAttributes = FontAttributes.Bold,
+            CornerRadius = 13,
+            HeightRequest = 54
+        };
+        _connect.Clicked += ConnectClicked;
+
+        _disconnect = new Button
+        {
+            Text = "BAĞLANTIYI KES",
+            BackgroundColor = Color.FromArgb("#29364B"),
+            TextColor = Colors.White,
+            CornerRadius = 13,
+            HeightRequest = 50,
+            IsEnabled = false
+        };
+        _disconnect.Clicked += DisconnectClicked;
+
+        var card = new Border
+        {
+            BackgroundColor = Color.FromArgb("#142035"),
+            Stroke = Color.FromArgb("#263751"),
+            StrokeThickness = 1,
+            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 20 },
+            Padding = 20,
+            Content = new VerticalStackLayout
+            {
+                Spacing = 14,
+                Children =
+                {
+                    new Label { Text = "BAĞLANTI", TextColor = Color.FromArgb("#45D6A3"), FontSize = 12, CharacterSpacing = 2, FontAttributes = FontAttributes.Bold },
+                    _serverEntry,
+                    _connect,
+                    _disconnect,
+                    new HorizontalStackLayout { Spacing = 10, Children = { _spinner, _status } },
+                    _detail
+                }
+            }
+        };
+
+        Content = new ScrollView
+        {
+            Content = new VerticalStackLayout
+            {
+                Padding = new Thickness(22, 48, 22, 28),
+                Spacing = 22,
+                Children =
+                {
+                    new Label { Text = "EMIR REMOTE", TextColor = Color.FromArgb("#45D6A3"), FontSize = 14, CharacterSpacing = 4, FontAttributes = FontAttributes.Bold },
+                    new Label { Text = "Cihazların
+arasında güvenli bağlantı.", TextColor = Colors.White, FontSize = 30, FontAttributes = FontAttributes.Bold, LineBreakMode = LineBreakMode.WordWrap },
+                    new Label { Text = "Önce sunucu bağlantısını doğrula. Bağlantı durumu burada canlı olarak gösterilir.", TextColor = Color.FromArgb("#AAB8CC"), FontSize = 14 },
+                    card,
+                    new Label { Text = "Sunucu: emir-remote-server.onrender.com\nSignalR: /signal  •  Sağlık: /health", TextColor = Color.FromArgb("#71829A"), FontSize = 11 }
+                }
+            }
+        };
     }
 
-    private async void OnConnectClicked(object sender, EventArgs e)
+    private async void ConnectClicked(object? sender, EventArgs e)
     {
-        var baseUrl = ServerUrlEntry.Text?.Trim().TrimEnd('/') ?? string.Empty;
-        if (!Uri.TryCreate(baseUrl, UriKind.Absolute, out var uri) ||
-            (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp))
+        if (_hub?.State == HubConnectionState.Connected)
+            return;
+
+        var address = _serverEntry.Text?.Trim().TrimEnd('/');
+        if (!Uri.TryCreate(address, UriKind.Absolute, out var baseUri) ||
+            (baseUri.Scheme != Uri.UriSchemeHttps && baseUri.Scheme != Uri.UriSchemeHttp))
         {
-            ConnectionStatusLabel.Text = "Geçerli bir http:// veya https:// adresi gir.";
+            SetStatus("Adres hatalı", "https:// ile başlayan geçerli bir sunucu adresi gir.", false);
             return;
         }
 
-        ConnectButton.IsEnabled = false;
-        ConnectionStatusLabel.Text = "Sunucuya bağlanılıyor...";
+        SetBusy(true);
+        SetStatus("Bağlanılıyor…", "Render sunucusuna erişiliyor.", false);
         try
         {
-            await DisposeConnectionAsync();
-            _connection = new HubConnectionBuilder().WithUrl(new Uri(uri, "/signal"))
-                .WithAutomaticReconnect().Build();
+            await DisposeHubAsync();
 
-            _connection.On<string, string>("PairingRequested", async (requestId, message) =>
+            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
+            var healthUri = new Uri(baseUri, "/health");
+            var healthResponse = await http.GetAsync(healthUri);
+            healthResponse.EnsureSuccessStatusCode();
+
+            _hub = new HubConnectionBuilder()
+                .WithUrl(new Uri(baseUri, "/signal"))
+                .WithAutomaticReconnect()
+                .Build();
+
+            _hub.Reconnecting += error =>
             {
-                await MainThread.InvokeOnMainThreadAsync(async () =>
-                {
-                    var approved = await DisplayAlert("Bağlantı isteği",
-                        message + "\n\nBu cihazın eşleştirilmesine izin veriyor musun?",
-                        "Onayla", "Reddet");
-                    if (_connection?.State == HubConnectionState.Connected)
-                    {
-                        try { await _connection.InvokeAsync<bool>("RespondToPairing", requestId, approved); }
-                        catch (Exception ex) { PairingStatusLabel.Text = "Yanıtlanamadı: " + ex.GetBaseException().Message; }
-                    }
-                });
-            });
-
-            _connection.On<double, double, string, string>("RemotePointer", (x, y, action, button) =>
-            {
-                MainThread.BeginInvokeOnMainThread(() =>
-                {
-#if ANDROID
-                    Platforms.Android.RemoteAccessibilityService.DispatchRemotePointer((float)x, (float)y, action);
-#elif WINDOWS
-                    Platforms.Windows.WindowsRemoteInput.SendPointer(x, y, action, button);
-#endif
-                });
-            });
-
-            _connection.On<string, string>("RemoteKey", (key, action) =>
-            {
-#if WINDOWS
-                MainThread.BeginInvokeOnMainThread(() => Platforms.Windows.WindowsRemoteInput.SendKey(key, action));
-#endif
-            });
-
-            _connection.On("ScreenShareStopped", () => MainThread.BeginInvokeOnMainThread(() =>
-            {
-                RemoteScreenImage.Source = null;
-                _remoteScreenWidth = 0;
-                _remoteScreenHeight = 0;
-                ScreenFrameInfoLabel.Text = "Hedef cihaz ekran paylaşımını durdurdu.";
-            }));
-
-            _connection.On<string, int, int>("ScreenFrame", (jpegBase64, width, height) =>
-            {
-                try
-                {
-                    var bytes = Convert.FromBase64String(jpegBase64);
-                    MainThread.BeginInvokeOnMainThread(() =>
-                    {
-                        _remoteScreenWidth = width;
-                        _remoteScreenHeight = height;
-                        RemoteScreenImage.Source = ImageSource.FromStream(() => new MemoryStream(bytes));
-                        ScreenFrameInfoLabel.Text = $"Canlı görüntü • {width} × {height}";
-                    });
-                }
-                catch (FormatException)
-                {
-                    MainThread.BeginInvokeOnMainThread(() => ScreenFrameInfoLabel.Text = "Geçersiz ekran karesi alındı.");
-                }
-            });
-
-            _connection.On<bool>("PairingApproved", isController => MainThread.BeginInvokeOnMainThread(() =>
-            {
-                _isPaired = true;
-                _isController = isController;
-                PairingStatusLabel.Text = isController
-                    ? "Bağlandı. Bu cihaz KONTROL EDEN cihaz."
-                    : "Bağlandı. Bu cihaz KONTROL EDİLECEK cihaz.";
-                UpdateControls();
-            }));
-
-            _connection.On("PairingRejected", () => MainThread.BeginInvokeOnMainThread(() =>
-                PairingStatusLabel.Text = "Bağlantı isteği reddedildi veya zaman aşımına uğradı."));
-
-            _connection.On<string, string>("ControlRequested", async (requestId, message) =>
-            {
-                await MainThread.InvokeOnMainThreadAsync(async () =>
-                {
-                    var approved = await DisplayAlert("Uzaktan kontrol izni",
-                        message + "\n\nDiğer cihazın bu cihazı kontrol etmesine izin veriyor musun?",
-                        "İzin ver", "Reddet");
-                    if (_connection?.State == HubConnectionState.Connected)
-                    {
-                        try { await _connection.InvokeAsync<bool>("RespondToControl", requestId, approved); }
-                        catch (Exception ex) { ControlStatusLabel.Text = "İzin yanıtlanamadı: " + ex.GetBaseException().Message; }
-                    }
-                });
-            });
-
-            _connection.On<bool>("ControlPermissionChanged", enabled => MainThread.BeginInvokeOnMainThread(() =>
-            {
-                _controlEnabled = enabled;
-                if (!enabled && _isController)
-                {
-                    RemoteScreenImage.Source = null;
-                    _remoteScreenWidth = 0;
-                    _remoteScreenHeight = 0;
-                    ScreenFrameInfoLabel.Text = "Kontrol izni kapatıldı.";
-                }
-#if ANDROID
-                if (!enabled)
-                {
-                    Platforms.Android.MainActivity.StopScreenCapture();
-                    Platforms.Android.RemoteAccessibilityService.CancelRemoteGesture();
-                }
-#endif
-#if WINDOWS
-                if (!enabled) Platforms.Windows.WindowsScreenCapture.Stop();
-#endif
-                ControlStatusLabel.Text = enabled
-                    ? (_isController
-                        ? "Kontrol izni açık. Görüntüye dokunarak hedef cihazı yönetebilirsin."
-                        : "Bu cihaz uzaktan kontrol ediliyor. İzni istediğin an kapatabilirsin.")
-                    : "Uzaktan kontrol izni kapalı.";
-                UpdateControls();
-            }));
-
-            _connection.On("PairingEnded", () => MainThread.BeginInvokeOnMainThread(() =>
-            {
-                _isPaired = false; _isController = false; _controlEnabled = false;
-#if ANDROID
-                Platforms.Android.MainActivity.StopScreenCapture();
-                Platforms.Android.RemoteAccessibilityService.CancelRemoteGesture();
-#endif
-#if WINDOWS
-                Platforms.Windows.WindowsScreenCapture.Stop();
-#endif
-                PairingStatusLabel.Text = "Eşleştirme sona erdi.";
-                ControlStatusLabel.Text = "Kontrol izni kapatıldı.";
-                UpdateControls();
-            }));
-
-            _connection.Reconnecting += error =>
-            {
-                MainThread.BeginInvokeOnMainThread(() =>
-                {
-                    ConnectionStatusLabel.Text = "Bağlantı yenileniyor...";
-                    ResetPairingState(); SetPairingControls(false);
-#if ANDROID
-                    Platforms.Android.MainActivity.StopScreenCapture();
-                    Platforms.Android.RemoteAccessibilityService.CancelRemoteGesture();
-#endif
-#if WINDOWS
-                    Platforms.Windows.WindowsScreenCapture.Stop();
-#endif
-                });
+                MainThread.BeginInvokeOnMainThread(() => SetStatus("Bağlantı yenileniyor…", "Sunucu bağlantısı koptu; yeniden bağlanma deneniyor.", false));
                 return Task.CompletedTask;
             };
-            _connection.Reconnected += connectionId =>
+            _hub.Reconnected += connectionId =>
             {
-                MainThread.BeginInvokeOnMainThread(() =>
-                    ConnectionStatusLabel.Text = "Sunucuya yeniden bağlandı. Güvenlik için tekrar eşleştir.");
-                ResetPairingState();
+                MainThread.BeginInvokeOnMainThread(() => SetStatus("Sunucuya bağlı", "Bağlantı yeniden kuruldu. Ping başarılı.", true));
                 return Task.CompletedTask;
             };
-            _connection.Closed += error =>
+            _hub.Closed += error =>
             {
                 MainThread.BeginInvokeOnMainThread(() =>
                 {
-                    ConnectionStatusLabel.Text = "Bağlantı kapandı.";
-                    ConnectButton.IsEnabled = true; DisconnectButton.IsEnabled = false;
-                    ResetPairingState(); SetPairingControls(false);
-#if ANDROID
-                    Platforms.Android.MainActivity.StopScreenCapture();
-                    Platforms.Android.RemoteAccessibilityService.CancelRemoteGesture();
-#endif
-#if WINDOWS
-                    Platforms.Windows.WindowsScreenCapture.Stop();
-#endif
+                    SetStatus("Bağlantı kapandı", error?.GetBaseException().Message ?? "Sunucu bağlantısı kapandı.", false);
+                    _connect.IsEnabled = true;
+                    _disconnect.IsEnabled = false;
                 });
                 return Task.CompletedTask;
             };
 
-            await _connection.StartAsync();
-            var ping = await _connection.InvokeAsync<ServerPing>("Ping");
-            ConnectionStatusLabel.Text = $"Bağlandı • {ping.Service} • {ping.ServerTimeUtc.ToLocalTime():HH:mm:ss}";
-            DisconnectButton.IsEnabled = true;
-            SetPairingControls(true);
+            await _hub.StartAsync();
+            var ping = await _hub.InvokeAsync<ServerPing>("Ping");
+            SetStatus("SUNUCUYA BAĞLANDI", $"{ping.Service}\nPing başarılı • {ping.ServerTimeUtc.ToLocalTime():dd.MM.yyyy HH:mm:ss}", true);
+            _connect.IsEnabled = false;
+            _disconnect.IsEnabled = true;
         }
         catch (Exception ex)
         {
-            ConnectionStatusLabel.Text = $"Bağlantı başarısız: {ex.GetBaseException().Message}";
-            await DisposeConnectionAsync();
-            DisconnectButton.IsEnabled = false; SetPairingControls(false);
+            await DisposeHubAsync();
+            SetStatus("BAĞLANTI BAŞARISIZ", ex.GetBaseException().Message, false);
+            _connect.IsEnabled = true;
+            _disconnect.IsEnabled = false;
         }
-        finally { ConnectButton.IsEnabled = true; }
-    }
-
-    private void ResetPairingState()
-    {
-        _isPaired = false; _isController = false; _controlEnabled = false;
-        UpdateControls();
-    }
-
-    private void UpdateControls()
-    {
-        RequestControlButton.IsEnabled = _isPaired && _isController && !_controlEnabled;
-        DisableControlButton.IsEnabled = _isPaired && _controlEnabled;
-        EndPairingButton.IsEnabled = _isPaired;
-        StopScreenShareButton.IsEnabled = _isPaired && _controlEnabled;
-        RemoteKeyboardEntry.IsEnabled = _isPaired && _isController && _controlEnabled;
-        RemoteInputSurface.IsEnabled = _isPaired && _isController && _controlEnabled;
-#if ANDROID
-        ScreenShareConsentButton.IsEnabled = _isPaired && !_isController && _controlEnabled;
-        EnableAndroidControlButton.IsVisible = true;
-        EnableAndroidControlButton.IsEnabled = _isPaired && !_isController && _controlEnabled;
-#elif WINDOWS
-        ScreenShareConsentButton.IsEnabled = _isPaired && !_isController;
-        EnableAndroidControlButton.IsVisible = false;
-#else
-        ScreenShareConsentButton.IsEnabled = false;
-        EnableAndroidControlButton.IsVisible = false;
-#endif
-    }
-
-    private void SetPairingControls(bool enabled)
-    {
-        CreateCodeButton.IsEnabled = enabled && !_isPaired;
-        RequestPairButton.IsEnabled = enabled && !_isPaired;
-        PairCodeEntry.IsEnabled = enabled && !_isPaired;
-        UpdateControls();
-    }
-
-    private async void OnCreateCodeClicked(object sender, EventArgs e)
-    {
-        if (_connection?.State != HubConnectionState.Connected) return;
-        try
+        finally
         {
-            var result = await _connection.InvokeAsync<PairingCodeResult>("CreatePairingCode");
-            PairCodeLabel.Text = result.Code;
-            PairingStatusLabel.Text = "Bu cihaz kontrol edilecek. Kodu kontrol edecek cihaza ver.";
-        }
-        catch (Exception ex) { PairingStatusLabel.Text = ex.GetBaseException().Message; }
-    }
-
-    private async void OnRequestPairClicked(object sender, EventArgs e)
-    {
-        if (_connection?.State != HubConnectionState.Connected) return;
-        try
-        {
-            var result = await _connection.InvokeAsync<PairingRequestResult>("RequestPairing", PairCodeEntry.Text?.Trim() ?? "");
-            PairingStatusLabel.Text = result.Status;
-        }
-        catch (Exception ex) { PairingStatusLabel.Text = ex.GetBaseException().Message; }
-    }
-
-    private async void OnRequestControlClicked(object sender, EventArgs e)
-    {
-        if (_connection?.State != HubConnectionState.Connected || !_isController) return;
-        try
-        {
-            var status = await _connection.InvokeAsync<string>("RequestControl");
-            ControlStatusLabel.Text = status;
-        }
-        catch (Exception ex) { ControlStatusLabel.Text = ex.GetBaseException().Message; }
-    }
-
-    private async void OnRemoteKeyboardCompleted(object sender, EventArgs e)
-    {
-        if (!_isController || !_controlEnabled || _connection?.State != HubConnectionState.Connected)
-            return;
-        var text = RemoteKeyboardEntry.Text ?? string.Empty;
-        foreach (var ch in text.Take(40))
-        {
-            var key = char.ToUpperInvariant(ch).ToString();
-            if (!(key.Length == 1 && (key[0] is >= 'A' and <= 'Z' or >= '0' and <= '9')) && ch != ' ')
-                continue;
-            key = ch == ' ' ? "SPACE" : key;
-            try
-            {
-                await _connection.InvokeAsync("RelayKey", key, "down");
-                await _connection.InvokeAsync("RelayKey", key, "up");
-            }
-            catch (Exception ex)
-            {
-                ControlStatusLabel.Text = "Klavye girdisi gönderilemedi: " + ex.GetBaseException().Message;
-                break;
-            }
-        }
-        try
-        {
-            await _connection.InvokeAsync("RelayKey", "ENTER", "down");
-            await _connection.InvokeAsync("RelayKey", "ENTER", "up");
-        }
-        catch { }
-        RemoteKeyboardEntry.Text = string.Empty;
-    }
-
-    private async void OnRemotePointerStart(object sender, TouchEventArgs e) => await SendRemotePointerAsync(e, "down");
-    private async void OnRemotePointerMove(object sender, TouchEventArgs e) => await SendRemotePointerAsync(e, "move");
-    private async void OnRemotePointerEnd(object sender, TouchEventArgs e) => await SendRemotePointerAsync(e, "up");
-
-    private async Task SendRemotePointerAsync(TouchEventArgs e, string action)
-    {
-        if (!_isController || !_controlEnabled || _connection?.State != HubConnectionState.Connected)
-            return;
-        if (e.Touches is null || e.Touches.Length == 0 || RemoteInputSurface.Width <= 0 || RemoteInputSurface.Height <= 0)
-            return;
-        var point = e.Touches[0];
-        var viewWidth = RemoteInputSurface.Width;
-        var viewHeight = RemoteInputSurface.Height;
-        var x = point.X / viewWidth;
-        var y = point.Y / viewHeight;
-        if (_remoteScreenWidth > 0 && _remoteScreenHeight > 0)
-        {
-            var imageAspect = _remoteScreenWidth / (double)_remoteScreenHeight;
-            var viewAspect = viewWidth / viewHeight;
-            if (viewAspect > imageAspect)
-            {
-                var displayedWidth = viewHeight * imageAspect;
-                var left = (viewWidth - displayedWidth) / 2;
-                x = (point.X - left) / displayedWidth;
-            }
-            else
-            {
-                var displayedHeight = viewWidth / imageAspect;
-                var top = (viewHeight - displayedHeight) / 2;
-                y = (point.Y - top) / displayedHeight;
-            }
-        }
-        if (x < 0 || x > 1 || y < 0 || y > 1) return;
-        try { await _connection.InvokeAsync("RelayPointer", (double)x, (double)y, action, "left"); }
-        catch (Exception ex) { MainThread.BeginInvokeOnMainThread(() => ControlStatusLabel.Text = "Dokunma iletilemedi: " + ex.GetBaseException().Message); }
-    }
-
-    private async void OnEnableAndroidControlClicked(object sender, EventArgs e)
-    {
-#if ANDROID
-        var accepted = await DisplayAlert("Android izin gerekli",
-            "Dokunma kontrolü için Android Erişilebilirlik ayarlarında Emir Remote hizmetini kendin etkinleştirmelisin. İzin istediğin zaman kapatılabilir.",
-            "Ayarları aç", "İptal");
-        if (accepted) Platforms.Android.MainActivity.OpenAccessibilitySettingsRequested();
-#endif
-    }
-
-    private async void OnStopScreenShareClicked(object sender, EventArgs e)
-    {
-        if (_isController && _connection?.State == HubConnectionState.Connected)
-        {
-            try { await _connection.InvokeAsync("DisableControl"); }
-            catch (Exception ex) { ControlStatusLabel.Text = ex.GetBaseException().Message; }
-            ScreenShareStatusLabel.Text = "Kontrol ve ekran paylaşımı izni kapatıldı.";
-        }
-        else
-        {
-#if ANDROID
-            Platforms.Android.MainActivity.StopScreenCapture();
-                    Platforms.Android.RemoteAccessibilityService.CancelRemoteGesture();
-#endif
-#if WINDOWS
-            Platforms.Windows.WindowsScreenCapture.Stop();
-#endif
-#if WINDOWS
-            if (_connection?.State == HubConnectionState.Connected && _isPaired && !_isController)
-            {
-                try { await _connection.InvokeAsync("NotifyScreenShareStopped"); } catch { }
-            }
-#endif
-            ScreenShareStatusLabel.Text = "Ekran paylaşımı durduruldu.";
-        }
-        ScreenFrameInfoLabel.Text = "Canlı görüntü durduruldu.";
-        RemoteScreenImage.Source = null;
-        _remoteScreenWidth = 0;
-        _remoteScreenHeight = 0;
-    }
-
-#if WINDOWS
-    private async Task SendWindowsFrameAsync(string jpegBase64, int width, int height)
-    {
-        var connection = _connection;
-        if (connection?.State != HubConnectionState.Connected || !_controlEnabled || _isController)
-        {
-            Platforms.Windows.WindowsScreenCapture.Stop();
-            return;
-        }
-        try { await connection.InvokeAsync("RelayScreenFrame", jpegBase64, width, height); }
-        catch (Exception ex)
-        {
-            MainThread.BeginInvokeOnMainThread(() => ScreenShareStatusLabel.Text =
-                "Görüntü gönderilemedi: " + ex.GetBaseException().Message);
-        }
-    }
-#endif
-
-#if ANDROID
-    private async void OnAndroidScreenCaptureStopped()
-    {
-        MainThread.BeginInvokeOnMainThread(() =>
-            ScreenShareStatusLabel.Text = "Android ekran paylaşımı durduruldu.");
-        var connection = _connection;
-        if (_isPaired && !_isController && connection?.State == HubConnectionState.Connected)
-        {
-            try { await connection.InvokeAsync("NotifyScreenShareStopped"); } catch { }
+            SetBusy(false);
         }
     }
 
-    private async void OnAndroidFrameAvailable(string jpegBase64, int width, int height)
+    private async void DisconnectClicked(object? sender, EventArgs e)
     {
-        var connection = _connection;
-        if (connection?.State != HubConnectionState.Connected || !_controlEnabled || _isController) return;
-        try { await connection.InvokeAsync("RelayScreenFrame", jpegBase64, width, height); }
-        catch (Exception ex) { MainThread.BeginInvokeOnMainThread(() => ScreenShareStatusLabel.Text = "Görüntü gönderilemedi: " + ex.GetBaseException().Message); }
-    }
-#endif
-
-    private async void OnScreenShareConsentClicked(object sender, EventArgs e)
-    {
-#if ANDROID
-        if (!_isPaired || _isController) return;
-        if (!_controlEnabled)
-        {
-            ScreenShareStatusLabel.Text = "Önce kontrol iznini ver.";
-            return;
-        }
-        var accepted = await Platforms.Android.MainActivity.RequestScreenCaptureAsync();
-        ScreenShareStatusLabel.Text = accepted
-            ? "Ekran yakalama başladı. Paylaşım, kontrol izni açıkken sürer."
-            : "Ekran paylaşım izni verilmedi; paylaşım başlamadı.";
-#elif WINDOWS
-        if (!_isPaired || _isController || !_controlEnabled) return;
-        var approved = await DisplayAlert("Windows ekran paylaşımı",
-            "Bu bilgisayarın ana ekranı eşleşen cihaza canlı olarak gönderilecek. Oturum boyunca ekranda bu uygulamayı açık tut. Paylaşımı istediğin an durdurabilirsin.",
-            "Paylaşımı başlat", "İptal");
-        if (!approved) return;
-        Platforms.Windows.WindowsScreenCapture.Start(SendWindowsFrameAsync);
-        ScreenShareStatusLabel.Text = "Windows ekran paylaşımı etkin. Durdur düğmesiyle istediğin an bitirebilirsin.";
-#endif
+        SetBusy(true);
+        await DisposeHubAsync();
+        SetStatus("BAĞLANTI KESİLDİ", "Sunucu bağlantısı kapatıldı.", false);
+        _connect.IsEnabled = true;
+        _disconnect.IsEnabled = false;
+        SetBusy(false);
     }
 
-    private async void OnDisableControlClicked(object sender, EventArgs e)
+    private void SetBusy(bool busy)
     {
-        if (_connection?.State != HubConnectionState.Connected) return;
-        try { await _connection.InvokeAsync("DisableControl"); }
-        catch (Exception ex) { ControlStatusLabel.Text = ex.GetBaseException().Message; }
+        _spinner.IsVisible = busy;
+        _spinner.IsRunning = busy;
+        _connect.IsEnabled = !busy && _hub?.State != HubConnectionState.Connected;
+        _disconnect.IsEnabled = !busy && _hub?.State == HubConnectionState.Connected;
+        _serverEntry.IsEnabled = !busy && _hub?.State != HubConnectionState.Connected;
     }
 
-    private async void OnEndPairingClicked(object sender, EventArgs e)
+    private void SetStatus(string title, string detail, bool connected)
     {
-        if (_connection?.State != HubConnectionState.Connected) return;
-        try { await _connection.InvokeAsync("EndPairing"); }
-        catch (Exception ex) { PairingStatusLabel.Text = ex.GetBaseException().Message; }
+        _status.Text = title;
+        _status.TextColor = connected ? Color.FromArgb("#45D6A3") : Color.FromArgb("#F5C76B");
+        _detail.Text = detail;
     }
 
-    private async void OnDisconnectClicked(object sender, EventArgs e)
+    private async Task DisposeHubAsync()
     {
-        DisconnectButton.IsEnabled = false;
-#if ANDROID
-        Platforms.Android.MainActivity.StopScreenCapture();
-                    Platforms.Android.RemoteAccessibilityService.CancelRemoteGesture();
-#endif
-#if WINDOWS
-        Platforms.Windows.WindowsScreenCapture.Stop();
-#endif
-        await DisposeConnectionAsync();
-        ConnectionStatusLabel.Text = "Bağlantı kesildi.";
-        ConnectButton.IsEnabled = true;
-        ResetPairingState(); SetPairingControls(false);
-    }
-
-    private async Task DisposeConnectionAsync()
-    {
-        if (_connection is null) return;
-        var oldConnection = _connection; _connection = null;
-        try { await oldConnection.StopAsync(); }
-        finally { await oldConnection.DisposeAsync(); }
-    }
-
-    protected override void OnAppearing()
-    {
-        base.OnAppearing();
-#if ANDROID
-        EnableAndroidControlButton.Text = Platforms.Android.RemoteAccessibilityService.IsEnabled
-            ? "Android dokunma izni etkin"
-            : "Android dokunma iznini Ayarlar'dan aç";
-#endif
+        var old = _hub;
+        _hub = null;
+        if (old is null) return;
+        try { await old.StopAsync(); } catch { }
+        try { await old.DisposeAsync(); } catch { }
     }
 
     protected override async void OnDisappearing()
     {
-#if ANDROID
-        Platforms.Android.MainActivity.StopScreenCapture();
-                    Platforms.Android.RemoteAccessibilityService.CancelRemoteGesture();
-#endif
-#if WINDOWS
-        Platforms.Windows.WindowsScreenCapture.Stop();
-#endif
-        await DisposeConnectionAsync();
+        await DisposeHubAsync();
         base.OnDisappearing();
     }
 
-    private sealed class TransparentInputDrawable : IDrawable
-    {
-        public void Draw(ICanvas canvas, RectF dirtyRect) { }
-    }
-
     private sealed record ServerPing(string Service, DateTimeOffset ServerTimeUtc);
-    private sealed record PairingCodeResult(string Code, DateTimeOffset ExpiresAtUtc);
-    private sealed record PairingRequestResult(string RequestId, string Status);
 }
