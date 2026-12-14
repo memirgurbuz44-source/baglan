@@ -100,8 +100,7 @@ public partial class MainPage : ContentPage
                 Children =
                 {
                     new Label { Text = "EMIR REMOTE", TextColor = Color.FromArgb("#45D6A3"), FontSize = 14, CharacterSpacing = 4, FontAttributes = FontAttributes.Bold },
-                    new Label { Text = "Cihazların
-arasında güvenli bağlantı.", TextColor = Colors.White, FontSize = 30, FontAttributes = FontAttributes.Bold, LineBreakMode = LineBreakMode.WordWrap },
+                    new Label { Text = "Cihazların\narasında güvenli bağlantı.", TextColor = Colors.White, FontSize = 30, FontAttributes = FontAttributes.Bold, LineBreakMode = LineBreakMode.WordWrap },
                     new Label { Text = "Önce sunucu bağlantısını doğrula. Bağlantı durumu burada canlı olarak gösterilir.", TextColor = Color.FromArgb("#AAB8CC"), FontSize = 14 },
                     card,
                     new Label { Text = "Sunucu: emir-remote-server.onrender.com\nSignalR: /signal  •  Sağlık: /health", TextColor = Color.FromArgb("#71829A"), FontSize = 11 }
