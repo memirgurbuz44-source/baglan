@@ -10,6 +10,7 @@ on:
       - "src/EmirRemote.Server/**"
       - ".github/workflows/android-apk.yml"
       - "global.json"
+      - "installer/**"
 
 permissions:
   contents: read
@@ -42,7 +43,84 @@ jobs:
         shell: pwsh
         run: |
           dotnet --info
-          if ((dotnet --version).Trim() -notmatch '^10\\.0\\.\\d+$') { throw ".NET 10 SDK aktif degil." }
+          if ((dotnet --version).Trim() -notmatch '^10\.0\.\d+) { throw ".NET 10 SDK aktif degil." }
+      - name: Install MAUI Windows workload
+        run: dotnet workload install maui-windows
+      - name: Publish Windows app files
+        run: dotnet publish src/EmirRemote.App/EmirRemote.App.csproj -f net10.0-windows10.0.19041.0 -c Release -r win-x64 --self-contained true -p:TargetFrameworks=net10.0-windows10.0.19041.0 -p:WindowsPackageType=None -p:WindowsAppSDKSelfContained=true -o artifacts/windows-publish
+      - name: Install WiX Toolset
+        shell: pwsh
+        run: |
+          dotnet tool install --global wix --version 5.0.2
+          $env:PATH += ";$env:USERPROFILE\.dotnet\tools"
+      - name: Build Windows MSI installer
+        shell: pwsh
+        run: |
+          wix build installer/EmirRemote.wxs -arch x64 -d PublishDir="$((Resolve-Path artifacts/windows-publish).Path)" -o artifacts/Emir-Remote-x64.msi
+          if (-not (Test-Path artifacts/Emir-Remote-x64.msi)) { throw "MSI olusmadi." }
+          Write-Host "MSI boyutu: $([math]::Round((Get-Item artifacts/Emir-Remote-x64.msi).Length / 1MB, 2)) MB"
+      - name: Upload Windows MSI
+        uses: actions/upload-artifact@v4
+        with:
+          name: Emir-Remote-Windows-MSI-x64
+          path: artifacts/Emir-Remote-x64.msi
+          if-no-files-found: error
+          retention-days: 14
+
+  build-android:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.100
+          cache: true
+          cache-dependency-path: src/EmirRemote.App/EmirRemote.App.csproj
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Verify .NET SDK
+        shell: pwsh
+        run: |
+          dotnet --info
+          if ((dotnet --version).Trim() -notmatch '^10\.0\.\d+$') { throw ".NET 10 SDK aktif degil." }
+      - name: Cache Android workload packs
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.nuget/packages
+            C:\\Program Files\\dotnet\\packs
+            C:\\Program Files\\dotnet\\sdk-manifests
+          key: windows-dotnet-10.0.100-maui-android-v1-${{ hashFiles('global.json', 'src/EmirRemote.App/EmirRemote.App.csproj') }}
+          restore-keys: |
+            linux-dotnet-10.0.100-maui-android-v1-
+      - name: Install MAUI Android workload from official NuGet source
+        env:
+          NUGET_ENHANCED_MAX_NETWORK_TRY_COUNT: 10
+          NUGET_ENHANCED_NETWORK_RETRY_DELAY_MILLISECONDS: 3000
+        run: |
+          dotnet nuget list source
+          dotnet workload install maui-android --skip-manifest-update --source https://pkgs.dev.azure.com/dnceng/public/_packaging/dotnet-public/nuget/v3/index.json --source https://api.nuget.org/v3/index.json --verbosity detailed
+      - name: Build Android APK
+        shell: pwsh
+        run: dotnet publish src/EmirRemote.App/EmirRemote.App.csproj -f net10.0-android -c Release -p:TargetFrameworks=net10.0-android -p:AndroidPackageFormat=apk -p:RunAOTCompilation=false -p:AndroidEnableProfiledAot=false -p:PublishAot=false --source https://pkgs.dev.azure.com/dnceng/public/_packaging/dotnet-public/nuget/v3/index.json --source https://api.nuget.org/v3/index.json
+      - name: Verify Android APK
+        shell: pwsh
+        run: |
+          $apk = Get-ChildItem "src/EmirRemote.App/bin/Release/net10.0-android" -Filter "*.apk" -File -Recurse | Select-Object -First 1
+          if (-not $apk) { throw "APK dosyasi olusmadi." }
+          Write-Host "APK hazir: $($apk.FullName)"
+          Write-Host "Boyut: $([math]::Round($apk.Length / 1MB, 2)) MB"
+          Get-FileHash $apk.FullName -Algorithm SHA256
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Emir-Remote-Android-APK
+          path: src/EmirRemote.App/bin/Release/net10.0-android/publish/*.apk
+          if-no-files-found: error
+          retention-days: 14
+) { throw ".NET 10 SDK aktif degil." }
       - name: Install MAUI Windows workload
         run: dotnet workload install maui-windows
       - name: Publish Windows app files
