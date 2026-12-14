@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="Emir Remote"
+           Manufacturer="Emir Remote"
+           Version="0.2.0"
+           UpgradeCode="A14B6D73-8A31-4D8D-91D0-2A3C8E2A5D71"
+           Scope="perMachine">
+    <MajorUpgrade DowngradeErrorMessage="Daha yeni bir Emir Remote surumu zaten yuklu." />
+    <MediaTemplate EmbedCab="yes" />
+    <Feature Id="MainFeature" Title="Emir Remote" Level="1">
+      <ComponentGroupRef Id="ApplicationFiles" />
+    </Feature>
+  </Package>
+  <Fragment>
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="Emir Remote" />
+    </StandardDirectory>
+  </Fragment>
+  <Fragment>
+    <ComponentGroup Id="ApplicationFiles" Directory="INSTALLFOLDER">
+      <Files Include="$(var.PublishDir)\**" />
+    </ComponentGroup>
+  </Fragment>
+</Wix>
