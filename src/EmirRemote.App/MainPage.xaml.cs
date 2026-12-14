@@ -9,12 +9,6 @@ public partial class MainPage : ContentPage
 {
     private const string DefaultServer = "https://emir-remote-server.onrender.com";
     private HubConnection? _hub;
-    private Entry _serverEntry = null!;
-    private Label _status = null!;
-    private Label _detail = null!;
-    private Button _connect = null!;
-    private Button _disconnect = null!;
-    private ActivityIndicator _spinner = null!;
 
     public MainPage()
     {
