@@ -1,13 +1,10 @@
 using Microsoft.AspNetCore.SignalR.Client;
-using Microsoft.Maui.ApplicationModel;
-using Microsoft.Maui.Controls;
 using Microsoft.Maui.Graphics;
 
 namespace EmirRemote.App;
 
 public partial class MainPage : ContentPage
 {
-    private const string DefaultServer = "https://emir-remote-server.onrender.com";
     private HubConnection? _hub;
 
     public MainPage()
@@ -15,112 +12,117 @@ public partial class MainPage : ContentPage
         InitializeComponent();
         _connect.Clicked += ConnectClicked;
         _disconnect.Clicked += DisconnectClicked;
+        _createCode.Clicked += CreateCodeClicked;
+        _pair.Clicked += PairClicked;
     }
 
     private async void ConnectClicked(object? sender, EventArgs e)
     {
-        if (_hub?.State == HubConnectionState.Connected)
-            return;
-
+        if (_hub?.State == HubConnectionState.Connected) return;
         var address = _serverEntry.Text?.Trim().TrimEnd('/');
         if (!Uri.TryCreate(address, UriKind.Absolute, out var baseUri) ||
             (baseUri.Scheme != Uri.UriSchemeHttps && baseUri.Scheme != Uri.UriSchemeHttp))
         {
-            SetStatus("Adres hatalı", "https:// ile başlayan geçerli bir sunucu adresi gir.", false);
+            SetStatus("Sunucu adresi hatalı", "Geçerli bir http:// veya https:// adresi gir.", false);
             return;
         }
 
         SetBusy(true);
-        SetStatus("Bağlanılıyor…", "Render sunucusuna erişiliyor.", false);
+        SetStatus("Bağlanılıyor…", "Sunucu kontrol ediliyor.", false);
         try
         {
             await DisposeHubAsync();
-
-            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
-            var healthUri = new Uri(baseUri, "/health");
-            HttpResponseMessage? healthResponse = null;
-            Exception? lastHealthError = null;
-
-            for (var attempt = 1; attempt <= 2; attempt++)
-            {
-                SetStatus("Sunucu kontrol ediliyor…", $"Render uyanıyor olabilir. Deneme {attempt}/2 (en fazla 60 saniye).", false);
-                try
-                {
-                    healthResponse = await http.GetAsync(healthUri);
-                    if (healthResponse.IsSuccessStatusCode)
-                        break;
-
-                    lastHealthError = new HttpRequestException($"Sunucu HTTP {(int)healthResponse.StatusCode} yanıtı verdi.");
-                    healthResponse.Dispose();
-                    healthResponse = null;
-                }
-                catch (Exception ex) when (ex is TaskCanceledException or HttpRequestException)
-                {
-                    lastHealthError = ex;
-                }
-
-                if (attempt < 2)
-                    await Task.Delay(TimeSpan.FromSeconds(3));
-            }
-
-            if (healthResponse is null || !healthResponse.IsSuccessStatusCode)
-                throw new Exception("Sunucu sağlık kontrolünden geçemedi. İnternet bağlantını ve Render durumunu kontrol edip tekrar dene.", lastHealthError);
-
-            healthResponse.Dispose();
+            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(25) };
+            using var response = await http.GetAsync(new Uri(baseUri, "/health"));
+            response.EnsureSuccessStatusCode();
 
             _hub = new HubConnectionBuilder()
                 .WithUrl(new Uri(baseUri, "/signal"))
                 .WithAutomaticReconnect()
                 .Build();
 
-            _hub.Reconnecting += error =>
+            _hub.On<string, string>("PairingRequested", async (requestId, message) =>
             {
-                MainThread.BeginInvokeOnMainThread(() => SetStatus("Bağlantı yenileniyor…", "Sunucu bağlantısı koptu; yeniden bağlanma deneniyor.", false));
-                return Task.CompletedTask;
-            };
-            _hub.Reconnected += connectionId =>
-            {
-                MainThread.BeginInvokeOnMainThread(() => SetStatus("Sunucuya bağlı", "Bağlantı yeniden kuruldu. Ping başarılı.", true));
-                return Task.CompletedTask;
-            };
-            _hub.Closed += error =>
+                await MainThread.InvokeOnMainThreadAsync(async () =>
+                {
+                    var approve = await DisplayAlert("Eşleştirme isteği", message + "\nBu cihaza bağlantıya izin verilsin mi?", "Onayla", "Reddet");
+                    try
+                    {
+                        await _hub!.InvokeAsync<bool>("RespondToPairing", requestId, approve);
+                        _pairStatus.Text = approve ? "Eşleştirme onaylandı." : "İstek reddedildi.";
+                    }
+                    catch (Exception ex) { _pairStatus.Text = ex.GetBaseException().Message; }
+                });
+            });
+            _hub.On<bool>("PairingApproved", controller =>
             {
                 MainThread.BeginInvokeOnMainThread(() =>
-                {
-                    SetStatus("Bağlantı kapandı", error?.GetBaseException().Message ?? "Sunucu bağlantısı kapandı.", false);
-                    _connect.IsEnabled = true;
-                    _disconnect.IsEnabled = false;
-                });
-                return Task.CompletedTask;
-            };
+                    _pairStatus.Text = controller ? "Eşleştirme tamamlandı. Bu cihaz kontrol cihazı." : "Eşleştirme tamamlandı. Diğer cihaz bağlandı.");
+            });
+            _hub.On("PairingRejected", () =>
+                MainThread.BeginInvokeOnMainThread(() => _pairStatus.Text = "Eşleştirme isteği reddedildi veya süresi doldu."));
+            _hub.On("PairingEnded", () =>
+                MainThread.BeginInvokeOnMainThread(() => _pairStatus.Text = "Eşleştirme sona erdi."));
 
-            SetStatus("SignalR bağlantısı kuruluyor…", "Sunucu yanıt verdi; canlı bağlantı başlatılıyor.", false);
             await _hub.StartAsync();
-            var ping = await _hub.InvokeAsync<ServerPing>("Ping");
-            SetStatus("SUNUCUYA BAĞLANDI", $"{ping.Service}\nPing başarılı • {ping.ServerTimeUtc.ToLocalTime():dd.MM.yyyy HH:mm:ss}", true);
+            await _hub.InvokeAsync<ServerPing>("Ping");
+            SetStatus("SUNUCUYA BAĞLANDI", "Kod oluşturabilir veya diğer cihazın kodunu girebilirsin.", true);
             _connect.IsEnabled = false;
             _disconnect.IsEnabled = true;
+            _createCode.IsEnabled = true;
+            _pair.IsEnabled = true;
         }
         catch (Exception ex)
         {
             await DisposeHubAsync();
             SetStatus("BAĞLANTI BAŞARISIZ", ex.GetBaseException().Message, false);
-            _connect.IsEnabled = true;
-            _disconnect.IsEnabled = false;
         }
-        finally
+        finally { SetBusy(false); }
+    }
+
+    private async void CreateCodeClicked(object? sender, EventArgs e)
+    {
+        if (_hub?.State != HubConnectionState.Connected) return;
+        try
         {
-            SetBusy(false);
+            var result = await _hub.InvokeAsync<PairingCodeResult>("CreatePairingCode");
+            _generatedCode.Text = result.Code;
+            _codeExpiry.Text = "Kod 3 dakika geçerlidir. Yalnızca güvendiğin cihazla paylaş.";
+            _pairStatus.Text = "Kod oluşturuldu. Diğer cihazda girilmesini bekliyor.";
         }
+        catch (Exception ex) { _pairStatus.Text = ex.GetBaseException().Message; }
+    }
+
+    private async void PairClicked(object? sender, EventArgs e)
+    {
+        if (_hub?.State != HubConnectionState.Connected) return;
+        var code = _pairCodeEntry.Text?.Trim() ?? "";
+        if (code.Length != 6 || !code.All(char.IsDigit))
+        {
+            _pairStatus.Text = "Kod 6 rakam olmalıdır.";
+            return;
+        }
+        _pair.IsEnabled = false;
+        try
+        {
+            var result = await _hub.InvokeAsync<PairingRequestResult>("RequestPairing", code);
+            _pairStatus.Text = result.Status;
+        }
+        catch (Exception ex) { _pairStatus.Text = ex.GetBaseException().Message; }
+        finally { _pair.IsEnabled = true; }
     }
 
     private async void DisconnectClicked(object? sender, EventArgs e)
     {
         SetBusy(true);
         await DisposeHubAsync();
+        _generatedCode.Text = "------";
+        _pairStatus.Text = "Bağlantı kesildi.";
         SetStatus("BAĞLANTI KESİLDİ", "Sunucu bağlantısı kapatıldı.", false);
         _connect.IsEnabled = true;
         _disconnect.IsEnabled = false;
+        _createCode.IsEnabled = false;
+        _pair.IsEnabled = false;
         SetBusy(false);
     }
 
@@ -128,9 +130,21 @@ public partial class MainPage : ContentPage
     {
         _spinner.IsVisible = busy;
         _spinner.IsRunning = busy;
-        _connect.IsEnabled = !busy && _hub?.State != HubConnectionState.Connected;
-        _disconnect.IsEnabled = !busy && _hub?.State == HubConnectionState.Connected;
-        _serverEntry.IsEnabled = !busy && _hub?.State != HubConnectionState.Connected;
+        if (busy)
+        {
+            _connect.IsEnabled = false;
+            _createCode.IsEnabled = false;
+            _pair.IsEnabled = false;
+            _serverEntry.IsEnabled = false;
+        }
+        else
+        {
+            _serverEntry.IsEnabled = _hub?.State != HubConnectionState.Connected;
+            _connect.IsEnabled = _hub?.State != HubConnectionState.Connected;
+            _disconnect.IsEnabled = _hub?.State == HubConnectionState.Connected;
+            _createCode.IsEnabled = _hub?.State == HubConnectionState.Connected;
+            _pair.IsEnabled = _hub?.State == HubConnectionState.Connected;
+        }
     }
 
     private void SetStatus(string title, string detail, bool connected)
@@ -156,4 +170,6 @@ public partial class MainPage : ContentPage
     }
 
     private sealed record ServerPing(string Service, DateTimeOffset ServerTimeUtc);
+    private sealed record PairingCodeResult(string Code, DateTimeOffset ExpiresAtUtc);
+    private sealed record PairingRequestResult(string RequestId, string Status);
 }
