@@ -128,10 +128,37 @@ public partial class MainPage : ContentPage
         {
             await DisposeHubAsync();
 
-            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
+            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
             var healthUri = new Uri(baseUri, "/health");
-            var healthResponse = await http.GetAsync(healthUri);
-            healthResponse.EnsureSuccessStatusCode();
+            HttpResponseMessage? healthResponse = null;
+            Exception? lastHealthError = null;
+
+            for (var attempt = 1; attempt <= 2; attempt++)
+            {
+                SetStatus("Sunucu kontrol ediliyor…", $"Render uyanıyor olabilir. Deneme {attempt}/2 (en fazla 60 saniye).", false);
+                try
+                {
+                    healthResponse = await http.GetAsync(healthUri);
+                    if (healthResponse.IsSuccessStatusCode)
+                        break;
+
+                    lastHealthError = new HttpRequestException($"Sunucu HTTP {(int)healthResponse.StatusCode} yanıtı verdi.");
+                    healthResponse.Dispose();
+                    healthResponse = null;
+                }
+                catch (Exception ex) when (ex is TaskCanceledException or HttpRequestException)
+                {
+                    lastHealthError = ex;
+                }
+
+                if (attempt < 2)
+                    await Task.Delay(TimeSpan.FromSeconds(3));
+            }
+
+            if (healthResponse is null || !healthResponse.IsSuccessStatusCode)
+                throw new Exception("Sunucu sağlık kontrolünden geçemedi. İnternet bağlantını ve Render durumunu kontrol edip tekrar dene.", lastHealthError);
+
+            healthResponse.Dispose();
 
             _hub = new HubConnectionBuilder()
                 .WithUrl(new Uri(baseUri, "/signal"))
@@ -159,6 +186,7 @@ public partial class MainPage : ContentPage
                 return Task.CompletedTask;
             };
 
+            SetStatus("SignalR bağlantısı kuruluyor…", "Sunucu yanıt verdi; canlı bağlantı başlatılıyor.", false);
             await _hub.StartAsync();
             var ping = await _hub.InvokeAsync<ServerPing>("Ping");
             SetStatus("SUNUCUYA BAĞLANDI", $"{ping.Service}\nPing başarılı • {ping.ServerTimeUtc.ToLocalTime():dd.MM.yyyy HH:mm:ss}", true);
