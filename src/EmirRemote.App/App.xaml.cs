@@ -4,6 +4,7 @@ public partial class App : Application
 {
     public App()
     {
+        UserAppTheme = AppTheme.Dark;
         InitializeComponent();
 
         try
