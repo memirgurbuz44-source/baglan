@@ -5,45 +5,73 @@
              Title="Emir Remote"
              BackgroundColor="#0B1220">
     <ScrollView>
-        <VerticalStackLayout Padding="22,48,22,28" Spacing="22">
+        <VerticalStackLayout Padding="22,34,22,30" Spacing="18">
             <Label Text="EMIR REMOTE" TextColor="#45D6A3" FontSize="14"
                    CharacterSpacing="4" FontAttributes="Bold" />
-            <Label Text="Cihazların&#10;arasında güvenli bağlantı."
-                   TextColor="White" FontSize="30" FontAttributes="Bold"
-                   LineBreakMode="WordWrap" />
-            <Label Text="Önce sunucu bağlantısını doğrula. Bağlantı durumu burada canlı olarak gösterilir."
+            <Label Text="Cihazını bağla" TextColor="White" FontSize="30"
+                   FontAttributes="Bold" />
+            <Label Text="İki cihazı 6 haneli kodla eşleştir. Bağlantı, hedef cihazın onayı olmadan kurulmaz."
                    TextColor="#AAB8CC" FontSize="14" />
-            <Border BackgroundColor="#142035" Stroke="#263751" StrokeThickness="1"
-                    Padding="20">
-                <Border.StrokeShape>
-                    <RoundRectangle CornerRadius="20" />
-                </Border.StrokeShape>
-                <VerticalStackLayout Spacing="14">
-                    <Label Text="BAĞLANTI" TextColor="#45D6A3" FontSize="12"
-                           CharacterSpacing="2" FontAttributes="Bold" />
+
+            <Border BackgroundColor="#142035" Stroke="#263751" StrokeThickness="1" Padding="18">
+                <Border.StrokeShape><RoundRectangle CornerRadius="18" /></Border.StrokeShape>
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="1 · SUNUCU" TextColor="#45D6A3" FontSize="13" FontAttributes="Bold" />
                     <Entry x:Name="_serverEntry" Text="https://emir-remote-server.onrender.com"
-                           Placeholder="Sunucu adresi" Keyboard="Url"
-                           TextColor="White" PlaceholderColor="#8190A5"
-                           BackgroundColor="#172338" />
-                    <Button x:Name="_connect" Text="SUNUCUYA BAĞLAN"
-                            BackgroundColor="#45D6A3" TextColor="#07130F"
-                            FontAttributes="Bold" CornerRadius="13" HeightRequest="54" />
-                    <Button x:Name="_disconnect" Text="BAĞLANTIYI KES"
-                            BackgroundColor="#29364B" TextColor="White"
-                            CornerRadius="13" HeightRequest="50" IsEnabled="False" />
-                    <HorizontalStackLayout Spacing="10">
-                        <ActivityIndicator x:Name="_spinner" IsVisible="False"
-                                           IsRunning="False" Color="#45D6A3" />
-                        <Label x:Name="_status" Text="Bağlantı kurulmadı"
-                               TextColor="#F5C76B" FontSize="17"
-                               FontAttributes="Bold" VerticalOptions="Center" />
+                           Placeholder="Sunucu adresi" Keyboard="Url" TextColor="White"
+                           PlaceholderColor="#8190A5" BackgroundColor="#172338" />
+                    <Button x:Name="_connect" Text="SUNUCUYA BAĞLAN" BackgroundColor="#45D6A3"
+                            TextColor="#07130F" FontAttributes="Bold" CornerRadius="12" HeightRequest="50" />
+                    <Button x:Name="_disconnect" Text="BAĞLANTIYI KES" BackgroundColor="#29364B"
+                            TextColor="White" CornerRadius="12" HeightRequest="46" IsEnabled="False" />
+                    <HorizontalStackLayout Spacing="8">
+                        <ActivityIndicator x:Name="_spinner" IsVisible="False" IsRunning="False" Color="#45D6A3" />
+                        <Label x:Name="_status" Text="Sunucuya bağlanılmadı" TextColor="#F5C76B"
+                               FontSize="15" FontAttributes="Bold" VerticalOptions="Center" />
                     </HorizontalStackLayout>
-                    <Label x:Name="_detail"
-                           Text="Render sunucusuna bağlanmak için aşağıdaki düğmeye dokun."
-                           TextColor="#AAB8CC" FontSize="13" />
+                    <Label x:Name="_detail" Text="Önce sunucuya bağlan." TextColor="#AAB8CC" FontSize="12" />
                 </VerticalStackLayout>
             </Border>
-            <Label Text="Sunucu: emir-remote-server.onrender.com&#10;SignalR: /signal  •  Sağlık: /health"
+
+            <Border BackgroundColor="#142035" Stroke="#263751" StrokeThickness="1" Padding="18">
+                <Border.StrokeShape><RoundRectangle CornerRadius="18" /></Border.StrokeShape>
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="2 · BU CİHAZI KONTROL ETTİR" TextColor="#45D6A3"
+                           FontSize="13" FontAttributes="Bold" />
+                    <Label Text="Bu cihazda kod oluştur. Diğer cihaz bu kodu girsin."
+                           TextColor="#AAB8CC" FontSize="13" />
+                    <Label x:Name="_generatedCode" Text="------" TextColor="White"
+                           FontSize="32" CharacterSpacing="7" HorizontalTextAlignment="Center"
+                           FontAttributes="Bold" />
+                    <Label x:Name="_codeExpiry" Text="Kod 3 dakika geçerlidir."
+                           TextColor="#8190A5" FontSize="11" HorizontalTextAlignment="Center" />
+                    <Button x:Name="_createCode" Text="6 HANELİ KOD OLUŞTUR"
+                            BackgroundColor="#263751" TextColor="White" CornerRadius="12"
+                            HeightRequest="48" IsEnabled="False" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Border BackgroundColor="#142035" Stroke="#263751" StrokeThickness="1" Padding="18">
+                <Border.StrokeShape><RoundRectangle CornerRadius="18" /></Border.StrokeShape>
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="3 · BAŞKA CİHAZA BAĞLAN" TextColor="#45D6A3"
+                           FontSize="13" FontAttributes="Bold" />
+                    <Label Text="Diğer cihazda gösterilen 6 haneli kodu buraya yaz."
+                           TextColor="#AAB8CC" FontSize="13" />
+                    <Entry x:Name="_pairCodeEntry" Placeholder="6 haneli cihaz kodu"
+                           Keyboard="Numeric" MaxLength="6" TextColor="White"
+                           PlaceholderColor="#8190A5" BackgroundColor="#172338"
+                           HorizontalTextAlignment="Center" FontSize="22" />
+                    <Button x:Name="_pair" Text="EŞLEŞTİRME İSTEĞİ GÖNDER"
+                            BackgroundColor="#45D6A3" TextColor="#07130F"
+                            FontAttributes="Bold" CornerRadius="12" HeightRequest="50"
+                            IsEnabled="False" />
+                    <Label x:Name="_pairStatus" Text="Eşleştirme bekleniyor."
+                           TextColor="#AAB8CC" FontSize="12" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Label Text="Güvenlik: Diğer cihazın kullanıcısı eşleştirmeyi ayrıca onaylar."
                    TextColor="#71829A" FontSize="11" />
         </VerticalStackLayout>
     </ScrollView>
