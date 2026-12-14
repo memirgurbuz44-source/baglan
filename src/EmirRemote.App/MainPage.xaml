@@ -4,5 +4,47 @@
              x:Class="EmirRemote.App.MainPage"
              Title="Emir Remote"
              BackgroundColor="#0B1220">
-    <!-- Arayüz kod tarafında oluşturulur; XAML yalnızca sayfa köküdür. -->
+    <ScrollView>
+        <VerticalStackLayout Padding="22,48,22,28" Spacing="22">
+            <Label Text="EMIR REMOTE" TextColor="#45D6A3" FontSize="14"
+                   CharacterSpacing="4" FontAttributes="Bold" />
+            <Label Text="Cihazların&#10;arasında güvenli bağlantı."
+                   TextColor="White" FontSize="30" FontAttributes="Bold"
+                   LineBreakMode="WordWrap" />
+            <Label Text="Önce sunucu bağlantısını doğrula. Bağlantı durumu burada canlı olarak gösterilir."
+                   TextColor="#AAB8CC" FontSize="14" />
+            <Border BackgroundColor="#142035" Stroke="#263751" StrokeThickness="1"
+                    Padding="20">
+                <Border.StrokeShape>
+                    <RoundRectangle CornerRadius="20" />
+                </Border.StrokeShape>
+                <VerticalStackLayout Spacing="14">
+                    <Label Text="BAĞLANTI" TextColor="#45D6A3" FontSize="12"
+                           CharacterSpacing="2" FontAttributes="Bold" />
+                    <Entry x:Name="_serverEntry" Text="https://emir-remote-server.onrender.com"
+                           Placeholder="Sunucu adresi" Keyboard="Url"
+                           TextColor="White" PlaceholderColor="#8190A5"
+                           BackgroundColor="#172338" />
+                    <Button x:Name="_connect" Text="SUNUCUYA BAĞLAN"
+                            BackgroundColor="#45D6A3" TextColor="#07130F"
+                            FontAttributes="Bold" CornerRadius="13" HeightRequest="54" />
+                    <Button x:Name="_disconnect" Text="BAĞLANTIYI KES"
+                            BackgroundColor="#29364B" TextColor="White"
+                            CornerRadius="13" HeightRequest="50" IsEnabled="False" />
+                    <HorizontalStackLayout Spacing="10">
+                        <ActivityIndicator x:Name="_spinner" IsVisible="False"
+                                           IsRunning="False" Color="#45D6A3" />
+                        <Label x:Name="_status" Text="Bağlantı kurulmadı"
+                               TextColor="#F5C76B" FontSize="17"
+                               FontAttributes="Bold" VerticalOptions="Center" />
+                    </HorizontalStackLayout>
+                    <Label x:Name="_detail"
+                           Text="Render sunucusuna bağlanmak için aşağıdaki düğmeye dokun."
+                           TextColor="#AAB8CC" FontSize="13" />
+                </VerticalStackLayout>
+            </Border>
+            <Label Text="Sunucu: emir-remote-server.onrender.com&#10;SignalR: /signal  •  Sağlık: /health"
+                   TextColor="#71829A" FontSize="11" />
+        </VerticalStackLayout>
+    </ScrollView>
 </ContentPage>
