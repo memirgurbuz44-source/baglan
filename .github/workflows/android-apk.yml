@@ -42,25 +42,25 @@ jobs:
         shell: pwsh
         run: |
           dotnet --info
-          if ((dotnet --version).Trim() -notmatch '^10\.0\.\d+$') { throw ".NET 10 SDK aktif degil." }
+          if ((dotnet --version).Trim() -notmatch '^10\\.0\\.\\d+$') { throw ".NET 10 SDK aktif degil." }
       - name: Install MAUI Windows workload
         run: dotnet workload install maui-windows
-      - name: Publish Windows EXE
-        run: dotnet publish src/EmirRemote.App/EmirRemote.App.csproj -f net10.0-windows10.0.19041.0 -c Release -r win-x64 --self-contained true -p:TargetFrameworks=net10.0-windows10.0.19041.0 -p:WindowsPackageType=None -p:WindowsAppSDKSelfContained=true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:IncludeAllContentForSelfExtract=true -p:EnableCompressionInSingleFile=true
-      - name: Verify single-file Windows EXE
+      - name: Publish Windows app files
+        run: dotnet publish src/EmirRemote.App/EmirRemote.App.csproj -f net10.0-windows10.0.19041.0 -c Release -r win-x64 --self-contained true -p:TargetFrameworks=net10.0-windows10.0.19041.0 -p:WindowsPackageType=None -p:WindowsAppSDKSelfContained=true -o artifacts/windows-publish
+      - name: Install WiX Toolset
+        shell: pwsh
+        run: dotnet tool install --global wix --version 5.0.2
+      - name: Build Windows MSI installer
         shell: pwsh
         run: |
-          $publish = "src/EmirRemote.App/bin/Release/net10.0-windows10.0.19041.0/win-x64/publish"
-          $exe = Get-ChildItem $publish -Filter "*.exe" -File | Select-Object -First 1
-          if (-not $exe) { throw "Windows EXE bulunamadi." }
-          Write-Host "Tek dosya EXE adayi: $($exe.FullName)"
-          Write-Host "Boyut: $([math]::Round($exe.Length / 1MB, 2)) MB"
-          Get-ChildItem $publish -File | Where-Object { $_.Name -ne $exe.Name } | ForEach-Object { Write-Host "Ek dosya: $($_.Name)" }
-      - name: Upload single Windows EXE
+          wix build installer/EmirRemote.wxs -arch x64 -d PublishDir="$((Resolve-Path artifacts/windows-publish).Path)" -o artifacts/Emir-Remote-x64.msi
+          if (-not (Test-Path artifacts/Emir-Remote-x64.msi)) { throw "MSI olusmadi." }
+          Write-Host "MSI boyutu: $([math]::Round((Get-Item artifacts/Emir-Remote-x64.msi).Length / 1MB, 2)) MB"
+      - name: Upload Windows MSI
         uses: actions/upload-artifact@v4
         with:
-          name: Emir-Remote-Windows-Single-EXE-x64
-          path: src/EmirRemote.App/bin/Release/net10.0-windows10.0.19041.0/win-x64/publish/*.exe
+          name: Emir-Remote-Windows-MSI-x64
+          path: artifacts/Emir-Remote-x64.msi
           if-no-files-found: error
           retention-days: 14
 
