@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.Maui.Graphics;
+using Microsoft.Maui.Controls.Shapes;
 
 namespace EmirRemote.App;
 
@@ -70,16 +71,13 @@ public partial class MainPage : ContentPage
                     new HorizontalStackLayout { Spacing = 8, Children = { _busy, _status } }, _detail),
                 MakeSection("2  •  BU CİHAZI KONTROL ETTİR",
                     MakeLabel("Bir kod oluştur ve yalnızca bağlanmasını istediğin kişiyle paylaş.", 13, "#AAB8CC"),
-                    _generatedCode,
-                    MakeLabel("Kod 3 dakika geçerlidir.", 11, "#8190A5"),
-                    _createCodeButton),
+                    _generatedCode, MakeLabel("Kod 3 dakika geçerlidir.", 11, "#8190A5"), _createCodeButton),
                 MakeSection("3  •  BAŞKA CİHAZA BAĞLAN",
                     MakeLabel("Diğer cihazda oluşturulan 6 haneli kodu gir.", 13, "#AAB8CC"),
                     _pairCodeEntry, _pairButton, _pairStatus),
                 MakeLabel("Güvenlik: Hedef cihazın kullanıcısı eşleştirmeyi onaylar veya reddeder.", 11, "#71829A")
             }
         };
-
         Content = new ScrollView { Content = content };
     }
 
@@ -119,7 +117,6 @@ public partial class MainPage : ContentPage
             SetStatus("Sunucu adresi geçersiz.", "https:// ile başlayan adres gir.", false);
             return;
         }
-
         SetBusy(true);
         SetStatus("Bağlanıyor…", "Sunucu kontrol ediliyor.", false);
         try
@@ -128,11 +125,8 @@ public partial class MainPage : ContentPage
             using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
             using var response = await http.GetAsync(new Uri(baseUri, "/health"));
             response.EnsureSuccessStatusCode();
-
-            var connection = new HubConnectionBuilder()
-                .WithUrl(new Uri(baseUri, "/signal"))
-                .WithAutomaticReconnect()
-                .Build();
+            var connection = new HubConnectionBuilder().WithUrl(new Uri(baseUri, "/signal"))
+                .WithAutomaticReconnect().Build();
 
             connection.On<string, string>("PairingRequested", async (requestId, message) =>
             {
@@ -163,7 +157,6 @@ public partial class MainPage : ContentPage
                     catch (Exception ex) { _pairStatus.Text = ex.GetBaseException().Message; }
                 });
             });
-
             await connection.StartAsync();
             await connection.InvokeAsync<ServerPing>("Ping");
             _hub = connection;
