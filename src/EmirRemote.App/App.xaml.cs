@@ -1,3 +1,5 @@
+using Microsoft.Maui.Graphics;
+
 namespace EmirRemote.App;
 
 public partial class App : Application
@@ -6,10 +8,10 @@ public partial class App : Application
     {
         InitializeComponent();
         UserAppTheme = AppTheme.Dark;
-        MainPage = new NavigationPage(new MainPage())
-        {
-            BarBackgroundColor = Color.FromArgb("#0B1220"),
-            BarTextColor = Colors.White
-        };
+    }
+
+    protected override Window CreateWindow(IActivationState? activationState)
+    {
+        return new Window(new MainPage());
     }
 }
