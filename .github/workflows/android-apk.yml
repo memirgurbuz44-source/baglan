@@ -95,6 +95,7 @@ jobs:
     name: Android emulator UI smoke test
     runs-on: ubuntu-latest
     needs: build-android
+    timeout-minutes: 30
     steps:
       - name: Download APK
         uses: actions/download-artifact@v4
@@ -107,16 +108,29 @@ jobs:
           api-level: 35
           arch: x86_64
           profile: pixel_2
+          emulator-port: 5554
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          disable-animations: true
           script: |
             set -euxo pipefail
             APK="$(find artifacts/apk -name '*.apk' -type f | head -n 1)"
             test -n "$APK"
-            adb install "$APK"
-            adb shell monkey -p com.emirremote.app 1
-            sleep 12
-            adb shell pidof com.emirremote.app
-            adb shell uiautomator dump /sdcard/emir-ui.xml
-            adb pull /sdcard/emir-ui.xml artifacts/emir-ui.xml
+            echo "ADB devices:"
+            adb devices -l
+            adb -e wait-for-device
+            for i in $(seq 1 90); do
+              BOOT="$(adb -e shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+              if [ "$BOOT" = "1" ]; then break; fi
+              sleep 2
+            done
+            test "$(adb -e shell getprop sys.boot_completed | tr -d '\r')" = "1"
+            adb -e install -r "$APK"
+            adb -e shell monkey -p com.emirremote.app 1
+            sleep 10
+            adb -e shell pidof com.emirremote.app
+            adb -e shell uiautomator dump /sdcard/emir-ui.xml
+            adb -e pull /sdcard/emir-ui.xml artifacts/emir-ui.xml
             grep -Fq 'EMIR REMOTE' artifacts/emir-ui.xml
             grep -Fq 'CİHAZ KODU' artifacts/emir-ui.xml
             grep -Fq 'KODLA EŞLEŞ' artifacts/emir-ui.xml
