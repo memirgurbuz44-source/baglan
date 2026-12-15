@@ -6,6 +6,8 @@ using Android.Hardware.Display;
 using Android.Media;
 using Android.Media.Projection;
 using Android.OS;
+using Android.Views;
+using Android.Widget;
 using Microsoft.Maui.ApplicationModel;
 using System.Diagnostics;
 using MediaImage = global::Android.Media.Image;
@@ -26,6 +28,107 @@ public class MainActivity : MauiAppCompatActivity
     private static long _lastFrame;
     public static event Action<string, int, int>? FrameAvailable;
     public static event Action? ScreenCaptureStopped;
+
+
+    protected override void OnCreate(Bundle? savedInstanceState)
+    {
+        base.OnCreate(savedInstanceState);
+        BuildVisiblePairingScreen();
+    }
+
+    private void BuildVisiblePairingScreen()
+    {
+        var background = global::Android.Graphics.Color.ParseColor("#0B1220");
+        var panel = global::Android.Graphics.Color.ParseColor("#142035");
+        var white = global::Android.Graphics.Color.White;
+        var muted = global::Android.Graphics.Color.ParseColor("#AAB8CC");
+        var accent = global::Android.Graphics.Color.ParseColor("#45D6A3");
+
+        var root = new LinearLayout(this) { Orientation = Orientation.Vertical };
+        root.SetPadding(36, 42, 36, 36);
+        root.SetBackgroundColor(background);
+
+        TextView MakeText(string value, float size, global::Android.Graphics.Color color, bool bold = false)
+        {
+            var view = new TextView(this) { Text = value, TextSize = size };
+            view.SetTextColor(color);
+            if (bold) view.SetTypeface(null, global::Android.Graphics.TypefaceStyle.Bold);
+            view.SetPadding(0, 10, 0, 10);
+            return view;
+        }
+
+        var scroll = new ScrollView(this);
+        var content = new LinearLayout(this) { Orientation = Orientation.Vertical };
+        content.AddView(MakeText("EMIR REMOTE", 18, accent, true));
+        content.AddView(MakeText("Cihaza bağlan", 30, white, true));
+        content.AddView(MakeText("Bağlanmak istediğin cihazın 6 haneli kodunu aşağıya yaz.", 16, muted));
+
+        content.AddView(MakeText("SUNUCU ADRESİ", 13, accent, true));
+        var server = new EditText(this) { Text = "https://emir-remote-server.onrender.com", SingleLine = true };
+        server.SetTextColor(white);
+        server.SetHintTextColor(muted);
+        server.SetPadding(18, 12, 18, 12);
+        server.SetBackgroundColor(panel);
+        content.AddView(server);
+
+        content.AddView(MakeText("CİHAZ KODU", 13, accent, true));
+        var code = new EditText(this)
+        {
+            Hint = "6 haneli kod",
+            InputType = global::Android.Text.InputTypes.ClassNumber,
+            SingleLine = true
+        };
+        code.SetTextColor(white);
+        code.SetHintTextColor(muted);
+        code.TextSize = 26;
+        code.Gravity = GravityFlags.Center;
+        code.SetPadding(18, 18, 18, 18);
+        code.SetBackgroundColor(panel);
+        content.AddView(code);
+
+        var status = MakeText("Durum: Sunucuya henüz bağlanılmadı.", 14, muted);
+        content.AddView(status);
+
+        var connect = new Button(this) { Text = "SUNUCUYU KONTROL ET" };
+        connect.SetTextColor(global::Android.Graphics.Color.Black);
+        connect.SetBackgroundTintList(global::Android.Content.Res.ColorStateList.ValueOf(accent));
+        connect.Click += async (_, _) =>
+        {
+            connect.Enabled = false;
+            status.Text = "Sunucu kontrol ediliyor…";
+            try
+            {
+                using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
+                using var response = await http.GetAsync(server.Text.Trim().TrimEnd('/') + "/health");
+                response.EnsureSuccessStatusCode();
+                status.Text = "Sunucu erişilebilir. Şimdi 6 haneli kodu girebilirsin.";
+            }
+            catch (Exception ex)
+            {
+                status.Text = "Sunucuya ulaşılamadı: " + ex.GetBaseException().Message;
+            }
+            finally { connect.Enabled = true; }
+        };
+        content.AddView(connect);
+
+        var pair = new Button(this) { Text = "KODLA EŞLEŞ" };
+        pair.SetTextColor(global::Android.Graphics.Color.Black);
+        pair.SetBackgroundTintList(global::Android.Content.Res.ColorStateList.ValueOf(accent));
+        pair.Click += (_, _) =>
+        {
+            var value = code.Text?.Trim() ?? "";
+            if (value.Length != 6 || !value.All(char.IsDigit))
+                status.Text = "Lütfen 6 rakamlı cihaz kodu gir.";
+            else
+                status.Text = "Kod alındı. Eşleştirme için sunucu isteği henüz bu ekrana bağlanmadı.";
+        };
+        content.AddView(pair);
+        content.AddView(MakeText("Güvenlik: Diğer cihazın kullanıcısı bağlantıyı ayrıca onaylamalıdır.", 13, muted));
+
+        scroll.AddView(content);
+        root.AddView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
+        SetContentView(root);
+    }
 
     public static bool OpenAccessibilitySettingsRequested()
     {
