@@ -92,7 +92,7 @@ public class MainActivity : MauiAppCompatActivity
 
         var connect = new global::Android.Widget.Button(this) { Text = "SUNUCUYU KONTROL ET" };
         connect.SetTextColor(global::Android.Graphics.Color.Black);
-        connect.SetBackgroundTintList(global::Android.Content.Res.ColorStateList.ValueOf(accent));
+        connect.SetBackgroundColor(accent);
         connect.Click += async (_, _) =>
         {
             connect.Enabled = false;
@@ -114,7 +114,7 @@ public class MainActivity : MauiAppCompatActivity
 
         var pair = new global::Android.Widget.Button(this) { Text = "KODLA EŞLEŞ" };
         pair.SetTextColor(global::Android.Graphics.Color.Black);
-        pair.SetBackgroundTintList(global::Android.Content.Res.ColorStateList.ValueOf(accent));
+        pair.SetBackgroundColor(accent);
         pair.Click += (_, _) =>
         {
             var value = code.Text?.Trim() ?? "";
