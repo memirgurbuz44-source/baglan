@@ -18,7 +18,11 @@ public partial class MainPage : ContentPage
     private readonly Button _createCodeButton;
     private readonly Button _pairButton;
     private readonly ActivityIndicator _busy;
+    private readonly Image _remoteScreen;
+    private readonly Label _screenStatus;
     private HubConnection? _hub;
+    private bool _isController;
+    private long _lastUiFrame;
 
     public MainPage()
     {
@@ -44,6 +48,8 @@ public partial class MainPage : ContentPage
         _generatedCode.HorizontalTextAlignment = TextAlignment.Center;
         _pairStatus = MakeLabel("Eşleştirme bekleniyor.", 13, "#AAB8CC");
         _busy = new ActivityIndicator { IsVisible = false, IsRunning = false, Color = Color.FromArgb("#45D6A3") };
+        _remoteScreen = new Image { HeightRequest = 420, Aspect = Aspect.AspectFit, BackgroundColor = Color.FromArgb("#050A12") };
+        _screenStatus = MakeLabel("Eşleştirme ve kontrol izni sonrasında canlı ekran burada görünecek.", 12, "#AAB8CC");
 
         _connectButton = MakeButton("SUNUCUYA BAĞLAN", "#45D6A3", "#07130F");
         _disconnectButton = MakeButton("BAĞLANTIYI KES", "#29364B", "#FFFFFF");
@@ -75,7 +81,8 @@ public partial class MainPage : ContentPage
                 MakeSection("3  •  BAŞKA CİHAZA BAĞLAN",
                     MakeLabel("Diğer cihazda oluşturulan 6 haneli kodu gir.", 13, "#AAB8CC"),
                     _pairCodeEntry, _pairButton, _pairStatus),
-                MakeLabel("Güvenlik: Hedef cihazın kullanıcısı eşleştirmeyi onaylar veya reddeder.", 11, "#71829A")
+                MakeSection("4  •  UZAK CİHAZ EKRANI", _screenStatus, _remoteScreen),
+                MakeLabel("Güvenlik: Hedef cihaz eşleştirmeyi, ekran paylaşımını ve kontrol iznini açıkça onaylar.", 11, "#71829A")
             }
         };
         Content = new ScrollView { Content = content };
@@ -141,13 +148,35 @@ public partial class MainPage : ContentPage
                     catch (Exception ex) { _pairStatus.Text = ex.GetBaseException().Message; }
                 });
             });
-            connection.On<bool>("PairingApproved", controller =>
-                MainThread.BeginInvokeOnMainThread(() => _pairStatus.Text =
-                    controller ? "Eşleştirme tamamlandı. Bu cihaz bağlanan cihaz." : "Eşleştirme tamamlandı."));
+            connection.On<bool>("PairingApproved", async controller =>
+            {
+                _isController = controller;
+                await MainThread.InvokeOnMainThreadAsync(() =>
+                    _pairStatus.Text = controller
+                        ? "Eşleştirme tamamlandı. Kontrol izni isteniyor…"
+                        : "Eşleştirme tamamlandı. Diğer cihazdan kontrol isteği bekleniyor.");
+                if (controller)
+                {
+                    try
+                    {
+                        var result = await connection.InvokeAsync<string>("RequestControl");
+                        await MainThread.InvokeOnMainThreadAsync(() => _pairStatus.Text = result);
+                    }
+                    catch (Exception ex)
+                    {
+                        await MainThread.InvokeOnMainThreadAsync(() => _pairStatus.Text = ex.GetBaseException().Message);
+                    }
+                }
+            });
             connection.On("PairingRejected", () =>
                 MainThread.BeginInvokeOnMainThread(() => _pairStatus.Text = "İstek reddedildi veya zaman aşımına uğradı."));
             connection.On("PairingEnded", () =>
-                MainThread.BeginInvokeOnMainThread(() => _pairStatus.Text = "Eşleştirme sona erdi."));
+                MainThread.BeginInvokeOnMainThread(() =>
+                {
+                    _pairStatus.Text = "Eşleştirme sona erdi.";
+                    _screenStatus.Text = "Ekran bağlantısı kapandı.";
+                    _remoteScreen.Source = null;
+                }));
             connection.On<string, string>("ControlRequested", async (requestId, message) =>
             {
                 await MainThread.InvokeOnMainThreadAsync(async () =>
@@ -157,9 +186,63 @@ public partial class MainPage : ContentPage
                     catch (Exception ex) { _pairStatus.Text = ex.GetBaseException().Message; }
                 });
             });
+            connection.On<bool>("ControlPermissionChanged", async allowed =>
+            {
+                await MainThread.InvokeOnMainThreadAsync(async () =>
+                {
+                    if (_isController)
+                    {
+                        _pairStatus.Text = allowed ? "Kontrol izni verildi. Ekran bekleniyor…" : "Kontrol izni kapalı.";
+                        return;
+                    }
+                    if (!allowed)
+                    {
+#if ANDROID
+                        EmirRemote.App.Platforms.Android.MainActivity.StopScreenCapture();
+#endif
+                        _screenStatus.Text = "Ekran paylaşımı durduruldu.";
+                        return;
+                    }
+#if ANDROID
+                    _screenStatus.Text = "Android ekran paylaşımı izni bekleniyor…";
+                    var started = await EmirRemote.App.Platforms.Android.MainActivity.RequestScreenCaptureAsync();
+                    if (!started)
+                    {
+                        _screenStatus.Text = "Ekran paylaşımına izin verilmedi.";
+                        try { await connection.InvokeAsync("DisableControl"); } catch { }
+                    }
+                    else _screenStatus.Text = "Ekran paylaşılıyor. İstediğinde bağlantıyı kesebilirsin.";
+#else
+                    _screenStatus.Text = "Canlı ekran yakalama bu sürümde Android hedef cihazda kullanılabilir.";
+                    try { await connection.InvokeAsync("DisableControl"); } catch { }
+#endif
+                });
+            });
+            connection.On<string, int, int>("ScreenFrame", (jpegBase64, width, height) =>
+            {
+                try
+                {
+                    var bytes = Convert.FromBase64String(jpegBase64);
+                    var now = Environment.TickCount64;
+                    if (now - Interlocked.Read(ref _lastUiFrame) < 50) return;
+                    Interlocked.Exchange(ref _lastUiFrame, now);
+                    MainThread.BeginInvokeOnMainThread(() =>
+                    {
+                        _remoteScreen.Source = ImageSource.FromStream(() => new MemoryStream(bytes));
+                        _screenStatus.Text = $"Canlı ekran • {width} × {height}";
+                    });
+                }
+                catch (Exception ex)
+                {
+                    MainThread.BeginInvokeOnMainThread(() => _screenStatus.Text = "Ekran karesi okunamadı: " + ex.Message);
+                }
+            });
             await connection.StartAsync();
             await connection.InvokeAsync<ServerPing>("Ping");
             _hub = connection;
+#if ANDROID
+            EmirRemote.App.Platforms.Android.MainActivity.FrameAvailable += OnFrameAvailable;
+#endif
             SetStatus("Sunucuya bağlandı", "Artık kod oluşturabilir veya kod girebilirsin.", true);
             RefreshButtons();
         }
@@ -212,6 +295,11 @@ public partial class MainPage : ContentPage
             if (_hub?.State == HubConnectionState.Connected)
                 try { await _hub.InvokeAsync("EndPairing"); } catch { }
             await DisposeHubAsync();
+#if ANDROID
+            EmirRemote.App.Platforms.Android.MainActivity.StopScreenCapture();
+#endif
+            _remoteScreen.Source = null;
+            _screenStatus.Text = "Ekran bağlantısı kapandı.";
             _generatedCode.Text = "------";
             _pairStatus.Text = "Bağlantı kesildi.";
             SetStatus("Bağlantı kesildi", "Sunucu bağlantısı kapatıldı.", false);
@@ -239,8 +327,27 @@ public partial class MainPage : ContentPage
         _detail.Text = detail;
     }
 
+#if ANDROID
+    private void OnFrameAvailable(string jpegBase64, int width, int height)
+    {
+        var connection = _hub;
+        if (connection?.State != HubConnectionState.Connected || _isController) return;
+        _ = Task.Run(async () =>
+        {
+            try { await connection.InvokeAsync("RelayScreenFrame", jpegBase64, width, height); }
+            catch (Exception ex)
+            {
+                MainThread.BeginInvokeOnMainThread(() => _screenStatus.Text = "Ekran aktarım hatası: " + ex.GetBaseException().Message);
+            }
+        });
+    }
+#endif
+
     private async Task DisposeHubAsync()
     {
+#if ANDROID
+        EmirRemote.App.Platforms.Android.MainActivity.FrameAvailable -= OnFrameAvailable;
+#endif
         var old = _hub;
         _hub = null;
         if (old is null) return;
