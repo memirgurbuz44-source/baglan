@@ -44,7 +44,7 @@ public class MainActivity : MauiAppCompatActivity
         var muted = global::Android.Graphics.Color.ParseColor("#AAB8CC");
         var accent = global::Android.Graphics.Color.ParseColor("#45D6A3");
 
-        var root = new LinearLayout(this) { Orientation = Orientation.Vertical };
+        var root = new global::Android.Widget.LinearLayout(this) { Orientation = global::Android.Widget.Orientation.Vertical };
         root.SetPadding(36, 42, 36, 36);
         root.SetBackgroundColor(background);
 
@@ -57,14 +57,15 @@ public class MainActivity : MauiAppCompatActivity
             return view;
         }
 
-        var scroll = new ScrollView(this);
-        var content = new LinearLayout(this) { Orientation = Orientation.Vertical };
+        var scroll = new global::Android.Widget.ScrollView(this);
+        var content = new global::Android.Widget.LinearLayout(this) { Orientation = global::Android.Widget.Orientation.Vertical };
         content.AddView(MakeText("EMIR REMOTE", 18, accent, true));
         content.AddView(MakeText("Cihaza bağlan", 30, white, true));
         content.AddView(MakeText("Bağlanmak istediğin cihazın 6 haneli kodunu aşağıya yaz.", 16, muted));
 
         content.AddView(MakeText("SUNUCU ADRESİ", 13, accent, true));
-        var server = new EditText(this) { Text = "https://emir-remote-server.onrender.com", SingleLine = true };
+        var server = new EditText(this) { Text = "https://emir-remote-server.onrender.com" };
+        server.SetSingleLine(true);
         server.SetTextColor(white);
         server.SetHintTextColor(muted);
         server.SetPadding(18, 12, 18, 12);
@@ -75,9 +76,9 @@ public class MainActivity : MauiAppCompatActivity
         var code = new EditText(this)
         {
             Hint = "6 haneli kod",
-            InputType = global::Android.Text.InputTypes.ClassNumber,
-            SingleLine = true
+            InputType = global::Android.Text.InputTypes.ClassNumber
         };
+        code.SetSingleLine(true);
         code.SetTextColor(white);
         code.SetHintTextColor(muted);
         code.TextSize = 26;
@@ -89,7 +90,7 @@ public class MainActivity : MauiAppCompatActivity
         var status = MakeText("Durum: Sunucuya henüz bağlanılmadı.", 14, muted);
         content.AddView(status);
 
-        var connect = new Button(this) { Text = "SUNUCUYU KONTROL ET" };
+        var connect = new global::Android.Widget.Button(this) { Text = "SUNUCUYU KONTROL ET" };
         connect.SetTextColor(global::Android.Graphics.Color.Black);
         connect.SetBackgroundTintList(global::Android.Content.Res.ColorStateList.ValueOf(accent));
         connect.Click += async (_, _) =>
@@ -111,7 +112,7 @@ public class MainActivity : MauiAppCompatActivity
         };
         content.AddView(connect);
 
-        var pair = new Button(this) { Text = "KODLA EŞLEŞ" };
+        var pair = new global::Android.Widget.Button(this) { Text = "KODLA EŞLEŞ" };
         pair.SetTextColor(global::Android.Graphics.Color.Black);
         pair.SetBackgroundTintList(global::Android.Content.Res.ColorStateList.ValueOf(accent));
         pair.Click += (_, _) =>
