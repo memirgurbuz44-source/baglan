@@ -32,7 +32,7 @@ public class MainActivity : MauiAppCompatActivity
 
     protected override void OnCreate(Bundle? savedInstanceState)
     {
-        base.OnCreate(savedInstanceState);
+        base.OnCreate(savedInstanceState);\n        BuildVisiblePairingScreen();
     }
 
     private void BuildVisiblePairingScreen()
