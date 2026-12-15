@@ -6,6 +6,10 @@ public partial class App : Application
     {
         InitializeComponent();
         UserAppTheme = AppTheme.Dark;
-        MainPage = new MainPage();
+        MainPage = new NavigationPage(new MainPage())
+        {
+            BarBackgroundColor = Color.FromArgb("#0B1220"),
+            BarTextColor = Colors.White
+        };
     }
 }
