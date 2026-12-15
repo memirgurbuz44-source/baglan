@@ -32,8 +32,8 @@ public class MainActivity : MauiAppCompatActivity
 
     protected override void OnCreate(Bundle? savedInstanceState)
     {
+        // MAUI, MainPage arayüzünü kendisi oluşturur. Yerel geçici ekranı burada açmayın.
         base.OnCreate(savedInstanceState);
-        BuildVisiblePairingScreen();
     }
 
     private void BuildVisiblePairingScreen()
